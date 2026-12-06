@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IMO Top-Up | Admin & Sub-Reseller Panel</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card2: #1b2742;
+      --border: #263554;
+      --primary: #f97316;
+      --primary-dark: #ea580c;
+      --green: #10b981;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --blue: #3b82f6;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
+    .container { max-width: 520px; margin: 0 auto; padding: 14px; }
+    .hidden { display: none !important; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(11, 17, 32, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); padding: 12px 14px;
+    }
+    .topbar-inner { max-width: 520px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #f97316, #fb923c);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: #fff;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .pill {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.live { color: #34d399; border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.1); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 11px;
+      padding: 11px 13px; font-size: 14px; outline: none; margin-bottom: 12px;
+      transition: border-color .2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; padding: 12px 16px; border: none; border-radius: 12px;
+      font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity .15s, transform .1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-ghost { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { width: auto; padding: 7px 12px; font-size: 12px; border-radius: 9px; }
+    .wallet-card {
+      background: linear-gradient(135deg, #ea580c, #f97316, #fb923c);
+      border-radius: 18px; padding: 18px; color: #fff; margin-bottom: 14px;
+      box-shadow: 0 10px 25px rgba(249, 115, 22, 0.25);
+    }
+    .wallet-label { font-size: 12px; opacity: 0.9; font-weight: 600; }
+    .wallet-amount { font-size: 30px; font-weight: 800; margin: 4px 0 12px; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px; }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .pkg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .pkg-item {
+      background: var(--card2); border: 2px solid var(--border);
+      border-radius: 14px; padding: 12px; cursor: pointer; text-align: center; transition: .15s;
+    }
+    .pkg-item.selected { border-color: var(--primary); background: rgba(249, 115, 22, 0.14); }
+    .pkg-diamond { font-size: 15px; font-weight: 800; color: #38bdf8; }
+    .pkg-name { font-size: 11px; color: var(--muted); margin: 3px 0; }
+    .pkg-price { font-size: 15px; font-weight: 800; color: #fff; }
+    .list-item {
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 12px; margin-bottom: 10px;
+    }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; display: inline-block;
+    }
+    .b-pending { background: rgba(245,158,11,0.16); color: #fbbf24; }
+    .b-completed, .b-approved, .b-active { background: rgba(16,185,129,0.16); color: #34d399; }
+    .b-rejected, .b-blocked { background: rgba(239,68,68,0.16); color: #f87171; }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+    .actions-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+      cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: rgba(19, 28, 49, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+    }
+    .bottom-nav-inner { max-width: 520px; margin: 0 auto; display: flex; }
+    .nav-btn {
+      flex: 1; background: none; border: none; color: var(--muted);
+      padding: 9px 4px; font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+      position: relative;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-ico { font-size: 18px; }
+    .nav-dot {
+      position: absolute; top: 5px; right: 22%; background: var(--red); color: #fff;
+      font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+    }
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 99; background: #1e293b; color: #fff; border: 1px solid var(--border);
+      padding: 11px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45); max-width: 92%; text-align: center;
+    }
+    .toast.ok { border-color: var(--green); background: #064e3b; }
+    .toast.err { border-color: var(--red); background: #7f1d1d; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 80;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; width: 100%; max-width: 420px; }
+    .demo-box {
+      background: rgba(59,130,246,0.1); border: 1px dashed rgba(59,130,246,0.5);
+      border-radius: 12px; padding: 11px; font-size: 12px; color: #bfdbfe; margin-top: 12px; line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">💎</div>
+        <div>
+          <div class="brand-title" id="hdrSiteName">IMO Top-Up</div>
+          <div class="brand-sub" id="hdrSub">Admin & Reseller System</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="pill" id="syncBadge">Local Mode</span>
+        <button class="btn btn-ghost btn-sm hidden" id="btnLogout" onclick="logout()">লগআউট</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <div id="loginView" class="container" style="margin-top: 18px;">
+    <div class="card">
+      <div class="card-title">🔐 অ্যাকাউন্টে লগইন করুন</div>
+      <label>ইউজারনেম (Username)</label>
+      <input type="text" id="loginUser" placeholder="যেমন: admin বা reseller1" autocomplete="username" />
+      <label>পাসওয়ার্ড (Password)</label>
+      <input type="password" id="loginPass" placeholder="পাসওয়ার্ড দিন" autocomplete="current-password" />
+      <button class="btn btn-primary" onclick="handleLogin()">লগইন করুন</button>
+
+      <div class="demo-box">
+        <strong>ডিফল্ট লগইন তথ্য (পরে সেটিংস থেকে পরিবর্তন করুন):</strong><br/>
+        • অ্যাডমিন: ইউজারনেম <code>admin</code> | পাসওয়ার্ড <code>admin123</code><br/>
+        • টেস্ট রিসেলার: ইউজারনেম <code>reseller1</code> | পাসওয়ার্ড <code>123456</code>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('admin','admin123')">Admin বসান</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('reseller1','123456')">Reseller বসান</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminView" class="container hidden">
+    <div id="admTabDash">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">পেন্ডিং অর্ডার</div>
+          <div class="stat-val" style="color:var(--yellow);" id="stPending">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">কমপ্লিট অর্ডার</div>
+          <div class="stat-val" style="color:var(--green);" id="stCompleted">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">মোট সাব-রিসেলার</div>
+          <div class="stat-val" id="stResellers">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">রিসেলারদের মোট ব্যালেন্স</div>
+          <div class="stat-val" style="color:var(--primary);" id="stTotalBal">৳0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>⏳ নতুন পেন্ডিং অর্ডার</span>
+          <button class="btn btn-ghost btn-sm" onclick="switchAdmTab('orders')">সব দেখুন</button>
+        </div>
+        <div id="admQuickOrders"></div>
+      </div>
+    </div>
+
+    <div id="admTabOrders" class="hidden">
+      <div class="chips" id="admOrderChips">
+        <button class="chip active" onclick="setOrderFilter('all', this)">সব</button>
+        <button class="chip" onclick="setOrderFilter('pending', this)">Pending</button>
+        <button class="chip" onclick="setOrderFilter('completed', this)">Completed</button>
+        <button class="chip" onclick="setOrderFilter('rejected', this)">Rejected</button>
+      </div>
+      <div id="admOrdersList"></div>
+    </div>
+
+    <div id="admTabDeposits" class="hidden">
+      <div class="card">
+        <div class="card-title">💳 ব্যালেন্স রিকোয়েস্ট (Deposit)</div>
+        <div id="admDepositsList"></div>
+      </div>
+    </div>
+
+    <div id="admTabResellers" class="hidden">
+      <div class="card">
+        <div class="card-title">➕ নতুন সাব-রিসেলার যোগ করুন</div>
+        <label>রিসেলারের নাম</label>
+        <input type="text" id="newResName" placeholder="যেমন: Rahim Telecom" />
+        <label>ইউজারনেম (স্পেস ছাড়া ছোট হাতের অক্ষর)</label>
+        <input type="text" id="newResUser" placeholder="যেমন: rahim01" />
+        <label>পাসওয়ার্ড</label>
+        <input type="text" id="newResPass" placeholder="কমপক্ষে ৪ সংখ্যার পাসওয়ার্ড" />
+        <label>শুরুর ব্যালেন্স (৳)</label>
+        <input type="number" id="newResBal" value="0" />
+        <button class="btn btn-primary" onclick="createReseller()">রিসেলার তৈরি করুন</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">👥 সাব-রিসেলার তালিকা</div>
+        <div id="admResellersList"></div>
+      </div>
+    </div>
+
+    <div id="admTabSettings" class="hidden">
+      <div class="card">
+        <div class="card-title">💎 ডায়মন্ড প্যাকেজ ম্যানেজ</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label>ডায়মন্ড সংখ্যা</label>
+            <input type="number" id="newPkgDia" placeholder="যেমন: 100" />
+          </div>
+          <div>
+            <label>মূল্য (৳)</label>
+            <input type="number" id="newPkgPrice" placeholder="যেমন: 180" />
+          </div>
+        </div>
+        <label>প্যাকেজের নাম (ঐচ্ছিক)</label>
+        <input type="text" id="newPkgName" placeholder="যেমন: 100 Diamonds Pack" />
+        <button class="btn btn-primary" onclick="addPackage()">প্যাকেজ যোগ করুন</button>
+        <div id="admPackagesList" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ সাইট ও অ্যাডমিন সেটিংস</div>
+        <label>সাইটের নাম</label>
+        <input type="text" id="setSiteName" />
+        <label>পেমেন্ট নম্বর (bKash/Nagad - যা রিসেলাররা দেখবে)</label>
+        <textarea id="setPayInfo" rows="2" placeholder="যেমন: bKash Personal: 017XXXXXXXX (Send Money)"></textarea>
+        <label>নতুন অ্যাডমিন পাসওয়ার্ড (না বদলালে খালি রাখুন)</label>
+        <input type="password" id="setAdminPass" placeholder="নতুন পাসওয়ার্ড দিন" />
+        <button class="btn btn-green" onclick="saveSettings()">সেটিংস সেভ করুন</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">☁️ ফ্রি ক্লাউড সিঙ্ক (Firebase)</div>
+        <p class="meta" style="margin-bottom:10px;">
+          একাধিক ফোনে রিয়েল-টাইমে চালাতে আপনার <code>index.html</code> ফাইলের <code>FIREBASE_DB_URL</code>-এ ফ্রি Firebase Realtime Database লিংক বসিয়ে পাবলিশ করুন।
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" onclick="exportBackup()">ব্যাকআপ ডাউনলোড</button>
+          <button class="btn btn-red btn-sm" onclick="resetDemoData()">ডেটা রিসেট</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="resellerView" class="container hidden">
+    <div id="resTabTopup">
+      <div class="wallet-card">
+        <div class="wallet-label">স্বাগতম, <span id="resGreeting">Reseller</span></div>
+        <div class="wallet-amount" id="resWalletBal">৳0</div>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="switchResTab('balance')">➕ ব্যালেন্স অ্যাড রিকোয়েস্ট</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💎 ১. ডায়মন্ড প্যাকেজ বেছে নিন</div>
+        <div class="pkg-grid" id="resPkgGrid"></div>
+
+        <div class="card-title" style="margin-top:6px;">📲 ২. কাস্টমারের IMO তথ্য দিন</div>
+        <label>IMO ID / ফোন নম্বর</label>
+        <input type="text" id="ordImoTarget" placeholder="যেমন: 017XXXXXXXX বা IMO ID" />
+        <label>নোট (ঐচ্ছিক)</label>
+        <input type="text" id="ordNote" placeholder="কাস্টমারের নাম বা বাড়তি তথ্য" />
+        <button class="btn btn-primary" id="btnSubmitOrder" onclick="submitOrder()">অর্ডার কনফার্ম করুন</button>
+      </div>
+    </div>
+
+    <div id="resTabOrders" class="hidden">
+      <div class="card">
+        <div class="card-title">📦 আমার টপ-আপ অর্ডারসমূহ</div>
+        <div id="resOrdersList"></div>
+      </div>
+    </div>
+
+    <div id="resTabBalance" class="hidden">
+      <div class="card">
+        <div class="card-title">🏦 পেমেন্ট পাঠানোর তথ্য</div>
+        <p class="meta" id="resPayInfoBox" style="color:#e2e8f0;"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💳 ব্যালেন্স রিকোয়েস্ট পাঠান</div>
+        <label>টাকার পরিমাণ (৳)</label>
+        <input type="number" id="depAmount" placeholder="যেমন: 500" />
+        <label>পেমেন্ট মাধ্যম</label>
+        <select id="depMethod">
+          <option value="bKash">bKash</option>
+          <option value="Nagad">Nagad</option>
+          <option value="Rocket">Rocket</option>
+          <option value="Bank/Cash">অন্যান্য / ক্যাশ</option>
+        </select>
+        <label>TrxID / শেষের ৪ সংখ্যা</label>
+        <input type="text" id="depTrx" placeholder="যেমন: 9K4L2M8P" />
+        <button class="btn btn-primary" onclick="submitDeposit()">রিকোয়েস্ট পাঠান</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧾 আমার ব্যালেন্স রিকোয়েস্ট</div>
+        <div id="resDepositsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="admNav" class="bottom-nav hidden">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="dash" onclick="switchAdmTab('dash')"><span class="nav-ico">📊</span><span>ড্যাশবোর্ড</span></button>
+      <button class="nav-btn" data-tab="orders" onclick="switchAdmTab('orders')">
+        <span class="nav-ico">📦</span><span>অর্ডার</span>
+        <span class="nav-dot hidden" id="badgeOrders">0</span>
+      </button>
+      <button class="nav-btn" data-tab="deposits" onclick="switchAdmTab('deposits')">
+        <span class="nav-ico">💳</span><span>ডিপোজিট</span>
+        <span class="nav-dot hidden" id="badgeDeposits">0</span>
+      </button>
+      <button class="nav-btn" data-tab="resellers" onclick="switchAdmTab('resellers')"><span class="nav-ico">👥</span><span>রিসেলার</span></button>
+      <button class="nav-btn" data-tab="settings" onclick="switchAdmTab('settings')"><span class="nav-ico">⚙️</span><span>সেটিংস</span></button>
+    </div>
+  </div>
+
+  <div id="resNav" class="bottom-nav hidden">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="topup" onclick="switchResTab('topup')"><span class="nav-ico">💎</span><span>টপ-আপ</span></button>
+      <button class="nav-btn" data-tab="orders" onclick="switchResTab('orders')"><span class="nav-ico">📦</span><span>অর্ডার হিস্ট্রি</span></button>
+      <button class="nav-btn" data-tab="balance" onclick="switchResTab('balance')"><span class="nav-ico">💳</span><span>ব্যালেন্স</span></button>
+    </div>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = "";
+    const STORAGE_KEY = "imo_topup_sys_v1";
+    let state = {
+      settings: {
+        siteName: "IMO Top-Up",
+        adminPass: "admin123",
+        payInfo: "bKash / Nagad Personal: 01700-000000 (Send Money করে TrxID দিন)"
+      },
+      users: {
+        reseller1: {
+          username: "reseller1",
+          name: "Demo Sub-Reseller",
+          password: "123456",
+          balance: 500,
+          status: "active",
+          createdAt: Date.now()
+        }
+      },
+      packages: {
+        p1: { id: "p1", name: "50 Diamonds", diamonds: 50, price: 95 },
+        p2: { id: "p2", name: "100 Diamonds", diamonds: 100, price: 185 },
+        p3: { id: "p3", name: "500 Diamonds", diamonds: 500, price: 900 },
+        p4: { id: "p4", name: "1000 Diamonds", diamonds: 1000, price: 1750 }
+      },
+      orders: {},
+      deposits: {}
+    };
+
+    let session = JSON.parse(localStorage.getItem("imo_session_v1") || "null");
+    let selectedPkgId = null;
+    let orderFilter = "all";
+    let currentAdmTab = "dash";
+    let currentResTab = "topup";
+    let syncTimer = null;
+
+    function isCloud() {
+      return typeof FIREBASE_DB_URL === "string" && FIREBASE_DB_URL.trim().startsWith("http");
+    }
+    function fbUrl(path) {
+      return FIREBASE_DB_URL.trim().replace(/\/+$/, "") + "/" + path + ".json";
+    }
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function fmtTime(ts) {
+      return new Date(ts).toLocaleString("bn-BD", { dateStyle: "short", timeStyle: "short" });
+    }
+    function showToast(msg, type = "ok") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast " + (type === "err" ? "err" : "ok");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+    function openModal(html) {
+      document.getElementById("modalContent").innerHTML = html;
+      document.getElementById("modalBg").classList.remove("hidden");
+    }
+    function closeModal() {
+      document.getElementById("modalBg").classList.add("hidden");
+    }
+
+    async function loadState(silent = false) {
+      if (isCloud()) {
+        try {
+          const res = await fetch(fbUrl("imoTopupData"));
+          const data = await res.json();
+          if (data && data.settings) {
+            state = {
+              settings: data.settings || state.settings,
+              users: data.users || {},
+              packages: data.packages || {},
+              orders: data.orders || {},
+              deposits: data.deposits || {}
+            };
+          } else {
+            await fetch(fbUrl("imoTopupData"), { method: "PUT", body: JSON.stringify(state) });
+          }
+          document.getElementById("syncBadge").textContent = "Cloud Live";
+          document.getElementById("syncBadge").classList.add("live");
+        } catch (e) {
+          if (!silent) showToast("ক্লাউড কানেকশন ব্যর্থ হয়েছে, লোকাল ডেটা দেখানো হচ্ছে", "err");
+        }
+      } else {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          try { state = JSON.parse(saved); } catch {}
+        } else {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+      }
+      renderAll();
+    }
+
+    async function savePath(path, val, method = "PUT") {
+      if (isCloud()) {
+        await fetch(fbUrl("imoTopupData/" + path), {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(val)
+        });
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function quickFill(u, p) {
+      document.getElementById("loginUser").value = u;
+      document.getElementById("loginPass").value = p;
+    }
+    async function handleLogin() {
+      const u = document.getElementById("loginUser").value.trim().toLowerCase();
+      const p = document.getElementById("loginPass").value;
+      if (!u || !p) return showToast("ইউজারনেম এবং পাসওয়ার্ড দিন", "err");
+
+      await loadState(true);
+      if (u === "admin") {
+        if (p !== state.settings.adminPass) return showToast("অ্যাডমিন পাসওয়ার্ড ভুল!", "err");
+        session = { role: "admin", username: "admin" };
+      } else {
+        const usr = state.users[u];
+        if (!usr || usr.password !== p) return showToast("ইউজারনেম বা পাসওয়ার্ড ভুল!", "err");
+        if (usr.status === "blocked") return showToast("আপনার অ্যাকাউন্ট ব্লক করা হয়েছে!", "err");
+        session = { role: "reseller", username: u };
+      }
+      localStorage.setItem("imo_session_v1", JSON.stringify(session));
+      showToast("সফলভাবে লগইন হয়েছে!");
+      renderAll();
+    }
+    function logout() {
+      session = null;
+      localStorage.removeItem("imo_session_v1");
+      renderAll();
+    }
+
+    function switchAdmTab(tab) {
+      currentAdmTab = tab;
+      ["Dash", "Orders", "Deposits", "Resellers", "Settings"].forEach(t => {
+        document.getElementById("admTab" + t).classList.toggle("hidden", t.toLowerCase() !== tab);
+      });
+      document.querySelectorAll("#admNav .nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+    }
+    function switchResTab(tab) {
+      currentResTab = tab;
+      ["Topup", "Orders", "Balance"].forEach(t => {
+        document.getElementById("resTab" + t).classList.toggle("hidden", t.toLowerCase() !== tab);
+      });
+      document.querySelectorAll("#resNav .nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+    }
+
+    function setOrderFilter(f, btn) {
+      orderFilter = f;
+      document.querySelectorAll("#admOrderChips .chip").forEach(c => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderAdmin();
+    }
+
+    async function updateOrderStatus(id, newStatus) {
+      await loadState(true);
+      const ord = state.orders[id];
+      if (!ord || ord.status !== "pending") return showToast("এই অর্ডারটি ইতিমধ্যে প্রসেস করা হয়েছে", "err");
+
+      ord.status = newStatus;
+      if (newStatus === "rejected" && state.users[ord.resellerUsername]) {
+        state.users[ord.resellerUsername].balance = Number(state.users[ord.resellerUsername].balance || 0) + Number(ord.price);
+        await savePath("users/" + ord.resellerUsername, state.users[ord.resellerUsername]);
+      }
+      await savePath("orders/" + id, ord);
+      showToast(newStatus === "completed" ? "অর্ডার কমপ্লিট হয়েছে!" : "অর্ডার বাতিল ও টাকা রিফান্ড হয়েছে");
+      renderAll();
+    }
+
+    async function handleDeposit(id, newStatus) {
+      await loadState(true);
+      const dep = state.deposits[id];
+      if (!dep || dep.status !== "pending") return showToast("রিকোয়েস্টটি ইতিমধ্যে প্রসেস হয়েছে", "err");
+
+      dep.status = newStatus;
+      if (newStatus === "approved" && state.users[dep.resellerUsername]) {
+        state.users[dep.resellerUsername].balance = Number(state.users[dep.resellerUsername].balance || 0) + Number(dep.amount);
+        await savePath("users/" + dep.resellerUsername, state.users[dep.resellerUsername]);
+      }
+      await savePath("deposits/" + id, dep);
+      showToast(newStatus === "approved" ? "ব্যালেন্স যোগ করা হয়েছে!" : "রিকোয়েস্ট বাতিল করা হয়েছে");
+      renderAll();
+    }
+
+    async function createReseller() {
+      const name = document.getElementById("newResName").value.trim();
+      const username = document.getElementById("newResUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      const password = document.getElementById("newResPass").value.trim();
+      const balance = Number(document.getElementById("newResBal").value || 0);
+
+      if (!name || !username || password.length < 4) return showToast("সঠিক নাম, ইউজারনেম ও কমপক্ষে ৪ সংখ্যার পাসওয়ার্ড দিন", "err");
+      if (username === "admin" || state.users[username]) return showToast("এই ইউজারনেম ইতিমধ্যে আছে!", "err");
+
+      state.users[username] = { username, name, password, balance, status: "active", createdAt: Date.now() };
+      await savePath("users/" + username, state.users[username]);
+      document.getElementById("newResName").value = "";
+      document.getElementById("newResUser").value = "";
+      document.getElementById("newResPass").value = "";
+      document.getElementById("newResBal").value = "0";
+      showToast("নতুন সাব-রিসেলার তৈরি হয়েছে!");
+      renderAll();
+    }
+
+    function openBalanceModal(username, mode) {
+      const usr = state.users[username];
+      if (!usr) return;
+      openModal(`
+        <div class="card-title">${mode === "add" ? "➕ ব্যালেন্স যোগ করুন" : "➖ ব্যালেন্স কাটুন"}</div>
+        <p class="meta" style="margin-bottom:10px;">রিসেলার: <strong>${esc(usr.name)}</strong> (বর্তমান: ৳${usr.balance})</p>
+        <label>টাকার পরিমাণ (৳)</label>
+        <input type="number" id="mdlBalAmt" placeholder="পরিমাণ লিখুন" />
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary" onclick="applyBalanceChange('${esc(username)}','${mode}')">নিশ্চিত করুন</button>
+          <button class="btn btn-ghost" onclick="closeModal()">বাতিল</button>
+        </div>
+      `);
+    }
+
+    async function applyBalanceChange(username, mode) {
+      const amt = Number(document.getElementById("mdlBalAmt").value);
+      if (!amt || amt <= 0) return showToast("সঠিক পরিমাণ লিখুন", "err");
+      await loadState(true);
+      const usr = state.users[username];
+      if (!usr) return closeModal();
+      if (mode === "sub" && usr.balance < amt) return showToast("রিসেলারের এত ব্যালেন্স নেই!", "err");
+      usr.balance = mode === "add" ? Number(usr.balance) + amt : Number(usr.balance) - amt;
+      await savePath("users/" + username, usr);
+      closeModal();
+      showToast("ব্যালেন্স আপডেট হয়েছে!");
+      renderAll();
+    }
+
+    async function toggleResellerStatus(username) {
+      const usr = state.users[username];
+      if (!usr) return;
+      usr.status = usr.status === "blocked" ? "active" : "blocked";
+      await savePath("users/" + username, usr);
+      showToast(usr.status === "blocked" ? "রিসেলার ব্লক করা হয়েছে" : "রিসেলার অ্যাক্টিভ করা হয়েছে");
+      renderAll();
+    }
+
+    async function deleteReseller(username) {
+      openModal(`
+        <div class="card-title">রিসেলার মুছে ফেলবেন?</div>
+        <p class="meta" style="margin-bottom:14px;">আপনি কি নিশ্চিতভাবে <strong>${esc(username)}</strong>-কে ডিলিট করতে চান?</p>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-red" onclick="confirmDeleteReseller('${esc(username)}')">হ্যাঁ, ডিলিট</button>
+          <button class="btn btn-ghost" onclick="closeModal()">না</button>
+        </div>
+      `);
+    }
+    async function confirmDeleteReseller(username) {
+      delete state.users[username];
+      await savePath("users/" + username, null, "DELETE");
+      closeModal();
+      showToast("রিসেলার ডিলিট হয়েছে");
+      renderAll();
+    }
+
+    async function addPackage() {
+      const diamonds = Number(document.getElementById("newPkgDia").value);
+      const price = Number(document.getElementById("newPkgPrice").value);
+      let name = document.getElementById("newPkgName").value.trim();
+      if (!diamonds || !price) return showToast("ডায়মন্ড এবং মূল্য লিখুন", "err");
+      if (!name) name = diamonds + " Diamonds";
+      const id = "pkg_" + Date.now();
+      state.packages[id] = { id, name, diamonds, price };
+      await savePath("packages/" + id, state.packages[id]);
+      document.getElementById("newPkgDia").value = "";
+      document.getElementById("newPkgPrice").value = "";
+      document.getElementById("newPkgName").value = "";
+      showToast("নতুন প্যাকেজ যোগ হয়েছে!");
+      renderAll();
+    }
+
+    async function deletePackage(id) {
+      delete state.packages[id];
+      await savePath("packages/" + id, null, "DELETE");
+      showToast("প্যাকেজ ডিলিট হয়েছে");
+      renderAll();
+    }
+
+    async function saveSettings() {
+      const siteName = document.getElementById("setSiteName").value.trim() || "IMO Top-Up";
+      const payInfo = document.getElementById("setPayInfo").value.trim();
+      const newPass = document.getElementById("setAdminPass").value.trim();
+      state.settings.siteName = siteName;
+      state.settings.payInfo = payInfo;
+      if (newPass) state.settings.adminPass = newPass;
+      await savePath("settings", state.settings);
+      document.getElementById("setAdminPass").value = "";
+      showToast("সেটিংস সেভ করা হয়েছে!");
+      renderAll();
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "imo-topup-backup.json";
+      a.click();
+    }
+    function resetDemoData() {
+      openModal(`
+        <div class="card-title">সব ডেটা রিসেট করবেন?</div>
+        <p class="meta" style="margin-bottom:14px;">এতে সব অর্ডার ও রিসেলার মুছে ডিফল্ট অবস্থায় ফিরে যাবে।</p>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-red" onclick="localStorage.removeItem('${STORAGE_KEY}');location.reload();">হ্যাঁ, রিসেট</button>
+          <button class="btn btn-ghost" onclick="closeModal()">বাতিল</button>
+        </div>
+      `);
+    }
+
+    function selectPackage(id) {
+      selectedPkgId = id;
+      renderReseller();
+    }
+
+    async function submitOrder() {
+      const btn = document.getElementById("btnSubmitOrder");
+      const target = document.getElementById("ordImoTarget").value.trim();
+      const note = document.getElementById("ordNote").value.trim();
+      if (!selectedPkgId || !state.packages[selectedPkgId]) return showToast("আগে একটি ডায়মন্ড প্যাকেজ সিলেক্ট করুন", "err");
+      if (!target) return showToast("কাস্টমারের IMO ID বা নম্বর দিন", "err");
+
+      btn.disabled = true;
+      await loadState(true);
+      const usr = state.users[session.username];
+      const pkg = state.packages[selectedPkgId];
+
+      if (!usr || usr.status === "blocked") {
+        btn.disabled = false;
+        return showToast("আপনার অ্যাকাউন্ট সক্রিয় নয়", "err");
+      }
+      if (Number(usr.balance) < Number(pkg.price)) {
+        btn.disabled = false;
+        return showToast("আপনার ব্যালেন্স পর্যাপ্ত নয়! ব্যালেন্স অ্যাড করুন।", "err");
+      }
+
+      usr.balance = Number(usr.balance) - Number(pkg.price);
+      const id = "ord_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const orderObj = {
+        id,
+        resellerUsername: usr.username,
+        resellerName: usr.name,
+        packageName: pkg.name,
+        diamonds: pkg.diamonds,
+        price: pkg.price,
+        imoTarget: target,
+        note,
+        status: "pending",
+        createdAt: Date.now()
+      };
+      state.orders[id] = orderObj;
+      await savePath("users/" + usr.username, usr);
+      await savePath("orders/" + id, orderObj);
+
+      document.getElementById("ordImoTarget").value = "";
+      document.getElementById("ordNote").value = "";
+      btn.disabled = false;
+      showToast("টপ-আপ অর্ডার পাঠানো হয়েছে!");
+      renderAll();
+    }
+
+    async function submitDeposit() {
+      const amount = Number(document.getElementById("depAmount").value);
+      const method = document.getElementById("depMethod").value;
+      const trxId = document.getElementById("depTrx").value.trim();
+      if (!amount || amount <= 0 || !trxId) return showToast("টাকার পরিমাণ এবং TrxID দিন", "err");
+
+      const usr = state.users[session.username];
+      const id = "dep_" + Date.now();
+      const depObj = {
+        id,
+        resellerUsername: usr.username,
+        resellerName: usr.name,
+        amount,
+        method,
+        trxId,
+        status: "pending",
+        createdAt: Date.now()
+      };
+      state.deposits[id] = depObj;
+      await savePath("deposits/" + id, depObj);
+
+      document.getElementById("depAmount").value = "";
+      document.getElementById("depTrx").value = "";
+      showToast("ব্যালেন্স রিকোয়েস্ট পাঠানো হয়েছে!");
+      renderAll();
+    }
+
+    function renderAll() {
+      document.getElementById("hdrSiteName").textContent = state.settings.siteName || "IMO Top-Up";
+      const isLoggedIn = !!session;
+
+      document.getElementById("btnLogout").classList.toggle("hidden", !isLoggedIn);
+      document.getElementById("loginView").classList.toggle("hidden", isLoggedIn);
+
+      if (!isLoggedIn) {
+        document.getElementById("adminView").classList.add("hidden");
+        document.getElementById("resellerView").classList.add("hidden");
+        document.getElementById("admNav").classList.add("hidden");
+        document.getElementById("resNav").classList.add("hidden");
+        document.getElementById("hdrSub").textContent = "Admin & Reseller System";
+        return;
+      }
+
+      if (session.role === "admin") {
+        document.getElementById("adminView").classList.remove("hidden");
+        document.getElementById("admNav").classList.remove("hidden");
+        document.getElementById("resellerView").classList.add("hidden");
+        document.getElementById("resNav").classList.add("hidden");
+        document.getElementById("hdrSub").textContent = "Admin Panel";
+        renderAdmin();
+      } else {
+        const usr = state.users[session.username];
+        if (!usr || usr.status === "blocked") { logout(); return; }
+        document.getElementById("resellerView").classList.remove("hidden");
+        document.getElementById("resNav").classList.remove("hidden");
+        document.getElementById("adminView").classList.add("hidden");
+        document.getElementById("admNav").classList.add("hidden");
+        document.getElementById("hdrSub").textContent = "Sub-Reseller: " + usr.name;
+        renderReseller();
+      }
+    }
+
+    function orderCardHtml(o, isAdmin) {
+      return `
+        <div class="list-item">
+          <div class="row-between">
+            <strong>💎 ${esc(o.packageName)} — ৳${o.price}</strong>
+            <span class="badge b-${o.status}">${o.status.toUpperCase()}</span>
+          </div>
+          <div class="meta">
+            IMO Target: <strong style="color:#fff;">${esc(o.imoTarget)}</strong><br/>
+            ${isAdmin ? `রিসেলার: <strong>${esc(o.resellerName)}</strong> (${esc(o.resellerUsername)})<br/>` : ""}
+            ${o.note ? `নোট: ${esc(o.note)}<br/>` : ""}
+            সময়: ${fmtTime(o.createdAt)}
+          </div>
+          ${isAdmin && o.status === "pending" ? `
+            <div class="actions-row">
+              <button class="btn btn-green btn-sm" onclick="updateOrderStatus('${o.id}','completed')">✓ Complete</button>
+              <button class="btn btn-red btn-sm" onclick="updateOrderStatus('${o.id}','rejected')">✕ Reject & Refund</button>
+            </div>` : ""}
+        </div>`;
+    }
+
+    function renderAdmin() {
+      const orders = Object.values(state.orders || {}).sort((a, b) => b.createdAt - a.createdAt);
+      const deposits = Object.values(state.deposits || {}).sort((a, b) => b.createdAt - a.createdAt);
+      const users = Object.values(state.users || {});
+      const pkgs = Object.values(state.packages || {}).sort((a, b) => a.price - b.price);
+
+      const pendingOrders = orders.filter(o => o.status === "pending");
+      const pendingDeposits = deposits.filter(d => d.status === "pending");
+
+      document.getElementById("stPending").textContent = pendingOrders.length;
+      document.getElementById("stCompleted").textContent = orders.filter(o => o.status === "completed").length;
+      document.getElementById("stResellers").textContent = users.length;
+      document.getElementById("stTotalBal").textContent = "৳" + users.reduce((s, u) => s + Number(u.balance || 0), 0);
+
+      const bOrd = document.getElementById("badgeOrders");
+      bOrd.textContent = pendingOrders.length;
+      bOrd.classList.toggle("hidden", pendingOrders.length === 0);
+
+      const bDep = document.getElementById("badgeDeposits");
+      bDep.textContent = pendingDeposits.length;
+      bDep.classList.toggle("hidden", pendingDeposits.length === 0);
+
+      document.getElementById("admQuickOrders").innerHTML = pendingOrders.length
+        ? pendingOrders.slice(0, 5).map(o => orderCardHtml(o, true)).join("")
+        : '<p class="meta">কোনো পেন্ডিং অর্ডার নেই।</p>';
+
+      const filtered = orderFilter === "all" ? orders : orders.filter(o => o.status === orderFilter);
+      document.getElementById("admOrdersList").innerHTML = filtered.length
+        ? filtered.map(o => orderCardHtml(o, true)).join("")
+        : '<div class="card"><p class="meta">কোনো অর্ডার পাওয়া যায়নি।</p></div>';
+
+      document.getElementById("admDepositsList").innerHTML = deposits.length
+        ? deposits.map(d => `
+          <div class="list-item">
+            <div class="row-between">
+              <strong>৳${d.amount} (${esc(d.method)})</strong>
+              <span class="badge b-${d.status}">${d.status.toUpperCase()}</span>
+            </div>
+            <div class="meta">
+              রিসেলার: <strong>${esc(d.resellerName)}</strong> (${esc(d.resellerUsername)})<br/>
+              TrxID: <strong style="color:#fff;">${esc(d.trxId)}</strong> | ${fmtTime(d.createdAt)}
+            </div>
+            ${d.status === "pending" ? `
+              <div class="actions-row">
+                <button class="btn btn-green btn-sm" onclick="handleDeposit('${d.id}','approved')">✓ Approve</button>
+                <button class="btn btn-red btn-sm" onclick="handleDeposit('${d.id}','rejected')">✕ Reject</button>
+              </div>` : ""}
+          </div>`).join("")
+        : '<p class="meta">কোনো ডিপোজিট রিকোয়েস্ট নেই।</p>';
+
+      document.getElementById("admResellersList").innerHTML = users.length
+        ? users.map(u => `
+          <div class="list-item">
+            <div class="row-between">
+              <strong>${esc(u.name)} <span style="color:var(--muted);font-weight:400;">(@${esc(u.username)})</span></strong>
+              <span class="badge b-${u.status || 'active'}">${(u.status || 'active').toUpperCase()}</span>
+            </div>
+            <div class="meta">ব্যালেন্স: <strong style="color:var(--primary);font-size:14px;">৳${u.balance}</strong> | পাসওয়ার্ড: <code>${esc(u.password)}</code></div>
+            <div class="actions-row">
+              <button class="btn btn-green btn-sm" onclick="openBalanceModal('${esc(u.username)}','add')">+ ব্যালেন্স</button>
+              <button class="btn btn-ghost btn-sm" onclick="openBalanceModal('${esc(u.username)}','sub')">- ব্যালেন্স</button>
+              <button class="btn btn-blue btn-sm" onclick="toggleResellerStatus('${esc(u.username)}')">${u.status === 'blocked' ? 'Unblock' : 'Block'}</button>
+              <button class="btn btn-red btn-sm" onclick="deleteReseller('${esc(u.username)}')">Delete</button>
+            </div>
+          </div>`).join("")
+        : '<p class="meta">কোনো সাব-রিসেলার নেই।</p>';
+
+      document.getElementById("admPackagesList").innerHTML = pkgs.map(p => `
+        <div class="list-item row-between">
+          <div>
+            <strong>💎 ${esc(p.name)}</strong>
+            <div class="meta">${p.diamonds} Diamonds — ৳${p.price}</div>
+          </div>
+          <button class="btn btn-red btn-sm" onclick="deletePackage('${p.id}')">মুছুন</button>
+        </div>`).join("");
+
+      const activeEl = document.activeElement?.id;
+      if (activeEl !== "setSiteName") document.getElementById("setSiteName").value = state.settings.siteName || "";
+      if (activeEl !== "setPayInfo") document.getElementById("setPayInfo").value = state.settings.payInfo || "";
+    }
+
+    function renderReseller() {
+      const usr = state.users[session.username];
+      document.getElementById("resGreeting").textContent = usr.name;
+      document.getElementById("resWalletBal").textContent = "৳" + usr.balance;
+      document.getElementById("resPayInfoBox").textContent = state.settings.payInfo || "অ্যাডমিনের সাথে যোগাযোগ করুন";
+
+      const pkgs = Object.values(state.packages || {}).sort((a, b) => a.price - b.price);
+      if (!selectedPkgId && pkgs.length) selectedPkgId = pkgs[0].id;
+
+      document.getElementById("resPkgGrid").innerHTML = pkgs.length
+        ? pkgs.map(p => `
+          <div class="pkg-item ${selectedPkgId === p.id ? 'selected' : ''}" onclick="selectPackage('${p.id}')">
+            <div class="pkg-diamond">💎 ${p.diamonds}</div>
+            <div class="pkg-name">${esc(p.name)}</div>
+            <div class="pkg-price">৳${p.price}</div>
+          </div>`).join("")
+        : '<p class="meta">অ্যাডমিন এখনো কোনো প্যাকেজ যোগ করেননি।</p>';
+
+      const myOrders = Object.values(state.orders || {})
+        .filter(o => o.resellerUsername === usr.username)
+        .sort((a, b) => b.createdAt - a.createdAt);
+      document.getElementById("resOrdersList").innerHTML = myOrders.length
+        ? myOrders.map(o => orderCardHtml(o, false)).join("")
+        : '<p class="meta">আপনি এখনো কোনো অর্ডার করেননি।</p>';
+
+      const myDeps = Object.values(state.deposits || {})
+        .filter(d => d.resellerUsername === usr.username)
+        .sort((a, b) => b.createdAt - a.createdAt);
+      document.getElementById("resDepositsList").innerHTML = myDeps.length
+        ? myDeps.map(d => `
+          <div class="list-item">
+            <div class="row-between">
+              <strong>৳${d.amount} (${esc(d.method)})</strong>
+              <span class="badge b-${d.status}">${d.status.toUpperCase()}</span>
+            </div>
+            <div class="meta">TrxID: ${esc(d.trxId)} | ${fmtTime(d.createdAt)}</div>
+          </div>`).join("")
+        : '<p class="meta">কোনো রিকোয়েস্ট নেই।</p>';
+    }
+
+    loadState();
+    syncTimer = setInterval(() => {
+      if (!isCloud() || !session) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      loadState(true);
+    }, 5000);
+  </script>
+</body>
+</html>
