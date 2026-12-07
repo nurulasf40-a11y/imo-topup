@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>IMO Top-Up | Admin & Sub-Reseller</title>
+  <style>
+    :root {
+      --bg:#0b1120; --card:#131c31; --card2:#1b2742; --border:#263554;
+      --primary:#f97316; --primary-dark:#ea580c; --green:#10b981;
+      --red:#ef4444; --yellow:#f59e0b; --blue:#3b82f6; --text:#f1f5f9; --muted:#94a3b8;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; -webkit-tap-highlight-color:transparent; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:84px; }
+    .container { max-width:520px; margin:0 auto; padding:14px; }
+    .hidden { display:none !important; }
+    .topbar { position:sticky; top:0; z-index:30; background:rgba(11,17,32,0.95); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); padding:12px 14px; }
+    .topbar-inner { max-width:520px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .brand-logo { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#f97316,#fb923c); display:flex; align-items:center; justify-content:center; font-size:16px; }
+    .brand-title { font-size:15px; font-weight:700; }
+    .brand-sub { font-size:11px; color:var(--muted); }
+    .pill { font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px; background:var(--card2); border:1px solid var(--border); color:var(--muted); }
+    .pill.live { color:#34d399; border-color:rgba(16,185,129,0.4); background:rgba(16,185,129,0.1); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:14px; }
+    .card-title { font-size:15px; font-weight:700; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:600; }
+    input, select, textarea { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:11px; padding:11px 13px; font-size:14px; outline:none; margin-bottom:12px; }
+    input:focus, select:focus, textarea:focus { border-color:var(--primary); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%; padding:12px 16px; border:none; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; }
+    .btn:disabled { opacity:0.55; }
+    .btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; }
+    .btn-green { background:var(--green); color:#fff; }
+    .btn-red { background:var(--red); color:#fff; }
+    .btn-blue { background:var(--blue); color:#fff; }
+    .btn-ghost { background:var(--card2); color:var(--text); border:1px solid var(--border); }
+    .btn-sm { width:auto; padding:7px 12px; font-size:12px; border-radius:9px; }
+    .auth-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; background:var(--bg); padding:5px; border-radius:12px; border:1px solid var(--border); }
+    .auth-tab { padding:9px; border:none; border-radius:9px; background:transparent; color:var(--muted); font-size:13px; font-weight:700; cursor:pointer; }
+    .auth-tab.active { background:var(--primary); color:#fff; }
+    .wallet-card { background:linear-gradient(135deg,#ea580c,#f97316,#fb923c); border-radius:18px; padding:18px; color:#fff; margin-bottom:14px; }
+    .wallet-label { font-size:12px; opacity:0.92; font-weight:600; }
+    .wallet-amount { font-size:30px; font-weight:800; margin:4px 0 12px; }
+    .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+    .stat-box { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:13px; }
+    .stat-label { font-size:11px; color:var(--muted); }
+    .stat-val { font-size:20px; font-weight:800; margin-top:4px; }
+    .pkg-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+    .pkg-item { background:var(--card2); border:2px solid var(--border); border-radius:14px; padding:12px; cursor:pointer; text-align:center; }
+    .pkg-item.selected { border-color:var(--primary); background:rgba(249,115,22,0.14); }
+    .pkg-diamond { font-size:15px; font-weight:800; color:#38bdf8; }
+    .pkg-name { font-size:11px; color:var(--muted); margin:3px 0; }
+    .pkg-price { font-size:15px; font-weight:800; color:#fff; }
+    .quick-amts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+    .q-btn { background:var(--card2); border:1px solid var(--border); color:var(--text); padding:9px 6px; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; }
+    .q-btn.active { border-color:var(--primary); background:rgba(249,115,22,0.18); color:#fdba74; }
+    .amt-input-row { display:flex; gap:8px; align-items:stretch; margin-bottom:12px; }
+    .amt-input-row input { margin-bottom:0; flex:1; font-size:16px; font-weight:800; }
+    .side-btn { border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:11px; padding:0 12px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; }
+    .side-btn.dbl { background:linear-gradient(135deg,#2563eb,#3b82f6); border-color:#3b82f6; color:#fff; }
+    .cost-preview { background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); color:#6ee7b7; border-radius:11px; padding:10px 12px; font-size:13px; font-weight:700; margin-bottom:12px; display:flex; justify-content:space-between; }
+    .list-item { background:var(--card2); border:1px solid var(--border); border-radius:13px; padding:12px; margin-bottom:10px; }
+    .row-between { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; display:inline-block; }
+    .b-pending { background:rgba(245,158,11,0.16); color:#fbbf24; }
+    .b-completed, .b-approved, .b-active { background:rgba(16,185,129,0.16); color:#34d399; }
+    .b-rejected, .b-blocked { background:rgba(239,68,68,0.16); color:#f87171; }
+    .meta { font-size:12px; color:var(--muted); margin-top:5px; line-height:1.5; word-break:break-word; }
+    .actions-row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+    .chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:10px; }
+    .chip { padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600; background:var(--card2); border:1px solid var(--border); color:var(--muted); cursor:pointer; white-space:nowrap; }
+    .chip.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; background:rgba(19,28,49,0.96); backdrop-filter:blur(12px); border-top:1px solid var(--border); }
+    .bottom-nav-inner { max-width:520px; margin:0 auto; display:flex; }
+    .nav-btn { flex:1; background:none; border:none; color:var(--muted); padding:9px 4px; font-size:11px; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; position:relative; }
+    .nav-btn.active { color:var(--primary); }
+    .nav-ico { font-size:18px; }
+    .nav-dot { position:absolute; top:5px; right:18%; background:var(--red); color:#fff; font-size:10px; font-weight:800; padding:1px 5px; border-radius:999px; }
+    .toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:99; background:#1e293b; color:#fff; border:1px solid var(--border); padding:11px 18px; border-radius:12px; font-size:13px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,0.45); max-width:92%; text-align:center; }
+    .toast.ok { border-color:var(--green); background:#064e3b; }
+    .toast.err { border-color:var(--red); background:#7f1d1d; }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:80; display:flex; align-items:center; justify-content:center; padding:16px; }
+    .modal { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; width:100%; max-width:420px; }
+    .info-box { background:rgba(59,130,246,0.1); border:1px dashed rgba(59,130,246,0.45); border-radius:12px; padding:11px; font-size:12px; color:#bfdbfe; margin-top:12px; line-height:1.6; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">💎</div>
+        <div>
+          <div class="brand-title" id="hdrSiteName">IMO Top-Up</div>
+          <div class="brand-sub" id="hdrSub">Admin & Reseller System</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="pill" id="syncBadge">Syncing...</span>
+        <button class="btn btn-ghost btn-sm hidden" id="btnLogout" onclick="logout()">লগআউট</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <!-- LOGIN & SIGNUP -->
+  <div id="loginView" class="container" style="margin-top:16px;">
+    <div class="card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabBtnLogin" onclick="switchAuthTab('login')">🔐 লগইন করুন</button>
+        <button class="auth-tab" id="tabBtnSignup" onclick="switchAuthTab('signup')">✉️ নতুন অ্যাকাউন্ট</button>
+      </div>
+      <div id="authLoginForm">
+        <label>Gmail অ্যাড্রেস অথবা ইউজারনেম</label>
+        <input type="text" id="loginUser" placeholder="যেমন: name@gmail.com বা admin" autocomplete="off" />
+        <label>পাসওয়ার্ড</label>
+        <input type="password" id="loginPass" placeholder="পাসওয়ার্ড দিন" autocomplete="off" />
+        <button class="btn btn-primary" id="btnLoginSubmit" onclick="handleLogin()">লগইন করুন</button>
+        <div class="info-box">
+          নতুন রিসেলার হলে উপরের <strong>"নতুন অ্যাকাউন্ট"</strong>-এ ক্লিক করে Gmail দিয়ে অ্যাকাউন্ট খুলুন।<br/>
+          টেস্ট রিসেলার: <code>reseller1@gmail.com</code> | পাসওয়ার্ড: <code>123456</code>
+        </div>
+      </div>
+      <div id="authSignupForm" class="hidden">
+        <label>আপনার নাম</label>
+        <input type="text" id="regName" placeholder="যেমন: Rahim Telecom" />
+        <label>আপনার Gmail অ্যাড্রেস</label>
+        <input type="email" id="regEmail" placeholder="যেমন: rahim@gmail.com" />
+        <label>মোবাইল নম্বর (ঐচ্ছিক)</label>
+        <input type="tel" id="regPhone" placeholder="যেমন: 017XXXXXXXX" />
+        <label>নতুন পাসওয়ার্ড দিন</label>
+        <input type="password" id="regPass" placeholder="কমপক্ষে ৪ সংখ্যার পাসওয়ার্ড" />
+        <button class="btn btn-green" id="btnSignupSubmit" onclick="handleSignup()">অ্যাকাউন্ট তৈরি করুন</button>
+        <div class="info-box">অ্যাকাউন্ট খোলার পর অ্যাডমিন অনুমতি (Approve) দিলে লগইন করতে পারবেন।</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="adminView" class="container hidden">
+    <div id="admTabDash">
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-label">পেন্ডিং অর্ডার</div><div class="stat-val" style="color:var(--yellow);" id="stPending">0</div></div>
+        <div class="stat-box"><div class="stat-label">কমপ্লিট অর্ডার</div><div class="stat-val" style="color:var(--green);" id="stCompleted">0</div></div>
+        <div class="stat-box"><div class="stat-label">অ্যাক্টিভ রিসেলার</div><div class="stat-val" id="stResellers">0</div></div>
+        <div class="stat-box"><div class="stat-label">রিসেলারদের মোট ব্যালেন্স</div><div class="stat-val" style="color:var(--primary);" id="stTotalBal">৳0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>⏳ নতুন পেন্ডিং অর্ডার</span><button class="btn btn-ghost btn-sm" onclick="switchAdmTab('orders')">সব দেখুন</button></div>
+        <div id="admQuickOrders"></div>
+      </div>
+    </div>
+
+    <div id="admTabOrders" class="hidden">
+      <div class="chips" id="admOrderChips">
+        <button class="chip active" onclick="setOrderFilter('all',this)">সব</button>
+        <button class="chip" onclick="setOrderFilter('pending',this)">Pending</button>
+        <button class="chip" onclick="setOrderFilter('completed',this)">Completed</button>
+        <button class="chip" onclick="setOrderFilter('rejected',this)">Rejected</button>
+      </div>
+      <div id="admOrdersList"></div>
+    </div>
+
+    <div id="admTabDeposits" class="hidden">
+      <div class="card"><div class="card-title">💳 ব্যালেন্স রিকোয়েস্ট (Deposit)</div><div id="admDepositsList"></div></div>
+    </div>
+
+    <div id="admTabResellers" class="hidden">
+      <div class="card">
+        <div class="card-title">➕ সরাসরি নতুন রিসেলার যোগ করুন</div>
+        <label>রিসেলারের নাম</label><input type="text" id="newResName" placeholder="যেমন: Rahim Telecom" />
+        <label>Gmail অ্যাড্রেস</label><input type="email" id="newResEmail" placeholder="যেমন: rahim@gmail.com" />
+        <label>পাসওয়ার্ড</label><input type="text" id="newResPass" placeholder="কমপক্ষে ৪ সংখ্যার পাসওয়ার্ড" />
+        <label>শুরুর ব্যালেন্স (৳)</label><input type="number" id="newResBal" value="0" />
+        <button class="btn btn-primary" onclick="createReseller()">রিসেলার তৈরি করুন</button>
+      </div>
+      <div class="card"><div class="card-title">👥 সাব-রিসেলার তালিকা</div><div id="admResellersList"></div></div>
+    </div>
+
+    <div id="admTabSettings" class="hidden">
+      <div class="card">
+        <div class="card-title">💎 প্যাকেজ ম্যানেজ</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label>পরিমাণ</label><input type="number" id="newPkgDia" placeholder="যেমন: 500" /></div>
+          <div><label>মূল্য (৳)</label><input type="number" id="newPkgPrice" placeholder="যেমন: 500" /></div>
+        </div>
+        <label>প্যাকেজের নাম (ঐচ্ছিক)</label><input type="text" id="newPkgName" placeholder="যেমন: 500 Top-Up" />
+        <button class="btn btn-primary" onclick="addPackage()">প্যাকেজ যোগ করুন</button>
+        <div id="admPackagesList" style="margin-top:14px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚙️ সাইট ও অ্যাডমিন সেটিংস</div>
+        <label>সাইটের নাম</label><input type="text" id="setSiteName" />
+        <label>১০–১০,০০০ ইচ্ছামত টপ-আপের প্রতি ১ ইউনিটের দাম (৳)</label><input type="number" step="0.01" id="setUnitPrice" placeholder="যেমন: 1" />
+        <label>পেমেন্ট নম্বর (bKash/Nagad)</label><textarea id="setPayInfo" rows="2"></textarea>
+        <label>অ্যাডমিন Gmail (ঐচ্ছিক)</label><input type="email" id="setAdminEmail" placeholder="যেমন: nurulasf40@gmail.com" />
+        <label>নতুন অ্যাডমিন পাসওয়ার্ড (না বদলালে খালি রাখুন)</label><input type="password" id="setAdminPass" placeholder="নতুন পাসওয়ার্ড দিন" />
+        <button class="btn btn-green" onclick="saveSettings()">সেটিংস সেভ করুন</button>
+      </div>
+      <div class="card">
+        <div class="card-title">☁️ ব্যাকআপ ও সিঙ্ক</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" onclick="loadState()">রিফ্রেশ করুন</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportBackup()">ব্যাকআপ ডাউনলোড</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESELLER VIEW -->
+  <div id="resellerView" class="container hidden">
+    <div id="resTabTopup">
+      <div class="wallet-card">
+        <div class="wallet-label">স্বাগতম, <span id="resGreeting">Reseller</span> (<span id="resEmailLabel"></span>)</div>
+        <div class="wallet-amount" id="resWalletBal">৳0</div>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="switchResTab('balance')">➕ ব্যালেন্স অ্যাড রিকোয়েস্ট</button>
+      </div>
+
+      <div class="card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="modeBtnCustom" onclick="switchTopupMode('custom')">🔢 ইচ্ছামত (১০–১০K)</button>
+          <button class="auth-tab" id="modeBtnPkg" onclick="switchTopupMode('pkg')">💎 প্যাকেজ লিস্ট</button>
+        </div>
+
+        <div id="topupCustomBox">
+          <label>দ্রুত সিলেক্ট করুন (১০ থেকে ১০,০০০)</label>
+          <div class="quick-amts" id="quickAmtGrid">
+            <button type="button" class="q-btn" onclick="setQuickAmt(10)">10</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(50)">50</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(100)">100</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(500)">500</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(1000)">1,000</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(2000)">2,000</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(5000)">5,000</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(7500)">7,500</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(10000)">10,000</button>
+          </div>
+          <label>ইচ্ছামত পরিমাণ লিখুন (১০ – ১০,০০০) ও পাশে ×2 দিয়ে ডাবল করুন</label>
+          <div class="amt-input-row">
+            <input type="number" id="customTopupAmt" min="10" max="10000" value="500" oninput="updateCustomCost()" placeholder="যেমন: 500" />
+            <button type="button" class="side-btn" onclick="addCustomAmt(100)">+100</button>
+            <button type="button" class="side-btn dbl" onclick="doubleCustomAmt()">×2 ডাবল</button>
+          </div>
+          <div class="cost-preview"><span>মোট খরচ হবে:</span><span id="customCostText">৳500</span></div>
+        </div>
+
+        <div id="topupPkgBox" class="hidden"><div class="pkg-grid" id="resPkgGrid"></div></div>
+
+        <div class="card-title" style="margin-top:6px;">📲 কাস্টমারের IMO তথ্য দিন</div>
+        <label>IMO ID / ফোন নম্বর</label>
+        <input type="text" id="ordImoTarget" placeholder="যেমন: 017XXXXXXXX বা IMO ID" />
+        <label>নোট (ঐচ্ছিক)</label>
+        <input type="text" id="ordNote" placeholder="কাস্টমারের নাম বা বাড়তি তথ্য" />
+        <button class="btn btn-primary" id="btnSubmitOrder" onclick="submitOrder()">অর্ডার কনফার্ম করুন</button>
+      </div>
+    </div>
+
+    <div id="resTabOrders" class="hidden">
+      <div class="card"><div class="card-title">📦 আমার টপ-আপ অর্ডারসমূহ</div><div id="resOrdersList"></div></div>
+    </div>
+
+    <div id="resTabBalance" class="hidden">
+      <div class="card"><div class="card-title">🏦 পেমেন্ট পাঠানোর তথ্য</div><p class="meta" id="resPayInfoBox" style="color:#e2e8f0;"></p></div>
+      <div class="card">
+        <div class="card-title">💳 ব্যালেন্স রিকোয়েস্ট পাঠান</div>
+        <label>টাকার পরিমাণ (৳)</label><input type="number" id="depAmount" placeholder="যেমন: 500" />
+        <label>পেমেন্ট মাধ্যম</label>
+        <select id="depMethod"><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option><option value="Bank/Cash">অন্যান্য / ক্যাশ</option></select>
+        <label>TrxID / শেষের ৪ সংখ্যা</label><input type="text" id="depTrx" placeholder="যেমন: 9K4L2M8P" />
+        <button class="btn btn-primary" onclick="submitDeposit()">রিকোয়েস্ট পাঠান</button>
+      </div>
+      <div class="card"><div class="card-title">🧾 আমার ব্যালেন্স রিকোয়েস্ট</div><div id="resDepositsList"></div></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div id="admNav" class="bottom-nav hidden">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="dash" onclick="switchAdmTab('dash')"><span class="nav-ico">📊</span><span>ড্যাশবোর্ড</span></button>
+      <button class="nav-btn" data-tab="orders" onclick="switchAdmTab('orders')"><span class="nav-ico">📦</span><span>অর্ডার</span><span class="nav-dot hidden" id="badgeOrders">0</span></button>
+      <button class="nav-btn" data-tab="deposits" onclick="switchAdmTab('deposits')"><span class="nav-ico">💳</span><span>ডিপোজিট</span><span class="nav-dot hidden" id="badgeDeposits">0</span></button>
+      <button class="nav-btn" data-tab="resellers" onclick="switchAdmTab('resellers')"><span class="nav-ico">👥</span><span>রিসেলার</span><span class="nav-dot hidden" id="badgeResellers">0</span></button>
+      <button class="nav-btn" data-tab="settings" onclick="switchAdmTab('settings')"><span class="nav-ico">⚙️</span><span>সেটিংস</span></button>
+    </div>
+  </div>
+
+  <div id="resNav" class="bottom-nav hidden">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="topup" onclick="switchResTab('topup')"><span class="nav-ico">💎</span><span>টপ-আপ</span></button>
+      <button class="nav-btn" data-tab="orders" onclick="switchResTab('orders')"><span class="nav-ico">📦</span><span>অর্ডার হিস্ট্রি</span></button>
+      <button class="nav-btn" data-tab="balance" onclick="switchResTab('balance')"><span class="nav-ico">💳</span><span>ব্যালেন্স</span></button>
+    </div>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://imo-topup-94f1b-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const STORAGE_KEY = "imo_topup_sys_v5";
+
+    let state = {
+      settings: {
+        siteName: "IMO Top-Up",
+        adminPass: "admin123",
+        adminEmail: "",
+        unitPrice: 1,
+        payInfo: "bKash / Nagad Personal: 01700-000000 (Send Money করে TrxID দিন)"
+      },
+      users: {
+        reseller1_gmail_com: {
+          key: "reseller1_gmail_com",
+          name: "Demo Reseller",
+          email: "reseller1@gmail.com",
+          phone: "",
+          password: "123456",
+          balance: 1000,
+          status: "active",
+          createdAt: Date.now()
+        }
+      },
+      packages: {
+        p1: { id:"p1", name:"10 Top-Up", diamonds:10, price:10 },
+        p2: { id:"p2", name:"50 Top-Up", diamonds:50, price:50 },
+        p3: { id:"p3", name:"100 Top-Up", diamonds:100, price:100 },
+        p4: { id:"p4", name:"500 Top-Up", diamonds:500, price:500 },
+        p5: { id:"p5", name:"1,000 Top-Up", diamonds:1000, price:1000 },
+        p6: { id:"p6", name:"2,000 Top-Up", diamonds:2000, price:2000 },
+        p7: { id:"p7", name:"5,000 Top-Up", diamonds:5000, price:5000 },
+        p8: { id:"p8", name:"10,000 Top-Up", diamonds:10000, price:10000 }
+      },
+      orders: {},
+      deposits: {}
+    };
+
+    let session = null;
+    try { session = JSON.parse(localStorage.getItem("imo_session_v2") || "null"); } catch {}
+    let selectedPkgId = null, topupMode = "custom", orderFilter = "all";
+
+    const isCloud = () => typeof FIREBASE_DB_URL === "string" && FIREBASE_DB_URL.trim().startsWith("http");
+    const fbUrl = p => FIREBASE_DB_URL.trim().replace(/\/+$/, "") + "/" + p + ".json";
+    const toSafeKey = v => String(v || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    const fmtTime = ts => new Date(ts).toLocaleString("bn-BD", { dateStyle:"short", timeStyle:"short" });
+
+    async function fetchFast(url, opts = {}, ms = 4000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      try {
+        return await fetch(url, { ...opts, signal: ctrl.signal });
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    function showToast(msg, type = "ok") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast " + (type === "err" ? "err" : "ok");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+    function openModal(html) { document.getElementById("modalContent").innerHTML = html; document.getElementById("modalBg").classList.remove("hidden"); }
+    function closeModal() { document.getElementById("modalBg").classList.add("hidden"); }
+
+    function switchAuthTab(tab) {
+      document.getElementById("tabBtnLogin").classList.toggle("active", tab === "login");
+      document.getElementById("tabBtnSignup").classList.toggle("active", tab === "signup");
+      document.getElementById("authLoginForm").classList.toggle("hidden", tab !== "login");
+      document.getElementById("authSignupForm").classList.toggle("hidden", tab !== "signup");
+    }
+    function switchTopupMode(mode) {
+      topupMode = mode;
+      document.getElementById("modeBtnCustom").classList.toggle("active", mode === "custom");
+      document.getElementById("modeBtnPkg").classList.toggle("active", mode === "pkg");
+      document.getElementById("topupCustomBox").classList.toggle("hidden", mode !== "custom");
+      document.getElementById("topupPkgBox").classList.toggle("hidden", mode !== "pkg");
+    }
+    function setQuickAmt(val) { document.getElementById("customTopupAmt").value = val; updateCustomCost(); }
+    function addCustomAmt(step) {
+      const el = document.getElementById("customTopupAmt");
+      let v = (Number(el.value) || 0) + step;
+      if (v > 10000) { v = 10000; showToast("সর্বোচ্চ ১০,০০০ পর্যন্ত দেওয়া যাবে", "err"); }
+      if (v < 10) v = 10;
+      el.value = v; updateCustomCost();
+    }
+    function doubleCustomAmt() {
+      const el = document.getElementById("customTopupAmt");
+      let cur = Number(el.value) || 0;
+      if (cur <= 0) cur = 10;
+      let v = cur * 2;
+      if (v > 10000) { v = 10000; showToast("সর্বোচ্চ সীমা ১০,০০০! তাই ১০,০০০ সেট করা হয়েছে"); }
+      el.value = v; updateCustomCost();
+    }
+    function updateCustomCost() {
+      const amt = Number(document.getElementById("customTopupAmt").value || 0);
+      const rate = Number(state.settings.unitPrice || 1);
+      const cost = Math.round(amt * rate * 100) / 100;
+      document.getElementById("customCostText").textContent = "৳" + (amt > 0 ? cost : 0);
+      document.querySelectorAll("#quickAmtGrid .q-btn").forEach(b => {
+        b.classList.toggle("active", Number(b.textContent.replace(/,/g, "")) === amt);
+      });
+    }
+
+    async function loadState(silent = false) {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) { try { state = JSON.parse(saved); } catch {} }
+      if (isCloud()) {
+        try {
+          const res = await fetchFast(fbUrl("imoTopupData"), {}, 4000);
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          if (data && data.settings) {
+            state = {
+              settings: { unitPrice: 1, ...data.settings },
+              users: data.users || {},
+              packages: data.packages || state.packages,
+              orders: data.orders || {},
+              deposits: data.deposits || {}
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } else {
+            await fetchFast(fbUrl("imoTopupData"), { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(state) }, 4000);
+          }
+          document.getElementById("syncBadge").textContent = "Cloud Live";
+          document.getElementById("syncBadge").classList.add("live");
+        } catch {
+          document.getElementById("syncBadge").textContent = "Offline Mode";
+          document.getElementById("syncBadge").classList.remove("live");
+          if (!silent) showToast("ক্লাউড সিঙ্ক হচ্ছে না (ইন্টারনেট দেখুন)", "err");
+        }
+      } else {
+        document.getElementById("syncBadge").textContent = "Local Mode";
+      }
+      renderAll();
+    }
+
+    async function savePath(path, val, method = "PUT") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (isCloud()) {
+        try {
+          const res = await fetchFast(fbUrl("imoTopupData/" + path), {
+            method, headers: { "Content-Type": "application/json" },
+            body: method === "DELETE" ? undefined : JSON.stringify(val)
+          }, 4000);
+          if (!res.ok) showToast("ক্লাউডে সেভ হয়নি", "err");
+        } catch {
+          showToast("নেট স্লো! ক্লাউডে সেভ হতে দেরি হচ্ছে", "err");
+        }
+      }
+    }
+
+    async function handleLogin() {
+      const raw = document.getElementById("loginUser").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPass").value;
+      if (!raw || !pass) return showToast("Gmail/ইউজারনেম এবং পাসওয়ার্ড দিন", "err");
+
+      const btn = document.getElementById("btnLoginSubmit");
+      btn.disabled = true;
+      await loadState(true);
+      btn.disabled = false;
+
+      const admEmail = (state.settings.adminEmail || "").trim().toLowerCase();
+      if (raw === "admin" || (admEmail && raw === admEmail)) {
+        if (pass !== state.settings.adminPass) return showToast("অ্যাডমিন পাসওয়ার্ড ভুল!", "err");
+        session = { role:"admin", userKey:"admin" };
+      } else {
+        const key = toSafeKey(raw);
+        const usr = state.users[key] || Object.values(state.users || {}).find(u => (u.email || "").toLowerCase() === raw);
+        if (!usr || usr.password !== pass) return showToast("Gmail বা পাসওয়ার্ড ভুল!", "err");
+        if (usr.status === "pending") return showToast("আপনার অ্যাকাউন্ট এখনো অ্যাডমিন Approve করেননি।", "err");
+        if (usr.status === "blocked") return showToast("আপনার অ্যাকাউন্ট ব্লক করা হয়েছে!", "err");
+        session = { role:"reseller", userKey: usr.key || key };
+      }
+      localStorage.setItem("imo_session_v2", JSON.stringify(session));
+      showToast("সফলভাবে লগইন হয়েছে!");
+      renderAll();
+    }
+
+    async function handleSignup() {
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const phone = document.getElementById("regPhone").value.trim();
+      const password = document.getElementById("regPass").value.trim();
+      if (!name || !email.includes("@") || !email.includes(".")) return showToast("সঠিক নাম এবং Gmail দিন", "err");
+      if (password.length < 4) return showToast("কমপক্ষে ৪ সংখ্যার পাসওয়ার্ড দিন", "err");
+      const key = toSafeKey(email);
+      if (key === "admin" || email === (state.settings.adminEmail || "").toLowerCase()) return showToast("এই Gmail ব্যবহার করা যাবে না", "err");
+
+      const btn = document.getElementById("btnSignupSubmit");
+      btn.disabled = true; await loadState(true);
+      if (state.users[key]) { btn.disabled = false; return showToast("এই Gmail দিয়ে আগেই অ্যাকাউন্ট খোলা আছে!", "err"); }
+
+      state.users[key] = { key, name, email, phone, password, balance:0, status:"pending", createdAt:Date.now() };
+      await savePath("users/" + key, state.users[key]);
+      btn.disabled = false;
+      document.getElementById("regName").value = ""; document.getElementById("regEmail").value = "";
+      document.getElementById("regPhone").value = ""; document.getElementById("regPass").value = "";
+      switchAuthTab("login");
+      showToast("অ্যাকাউন্ট তৈরি হয়েছে! অ্যাডমিন Approve করলে লগইন করতে পারবেন।");
+    }
+
+    function logout() { session = null; localStorage.removeItem("imo_session_v2"); renderAll(); }
+    function switchAdmTab(tab) {
+      ["Dash","Orders","Deposits","Resellers","Settings"].forEach(t => document.getElementById("admTab"+t).classList.toggle("hidden", t.toLowerCase() !== tab));
+      document.querySelectorAll("#admNav .nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    }
+    function switchResTab(tab) {
+      ["Topup","Orders","Balance"].forEach(t => document.getElementById("resTab"+t).classList.toggle("hidden", t.toLowerCase() !== tab));
+      document.querySelectorAll("#resNav .nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    }
+    function setOrderFilter(f, btn) {
+      orderFilter = f;
+      document.querySelectorAll("#admOrderChips .chip").forEach(c => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderAdmin();
+    }
+
+    async function updateOrderStatus(id, newStatus) {
+      await loadState(true);
+      const ord = state.orders[id];
+      if (!ord || ord.status !== "pending") return showToast("অর্ডারটি ইতিমধ্যে প্রসেস হয়েছে", "err");
+      ord.status = newStatus;
+      if (newStatus === "rejected" && state.users[ord.resellerKey]) {
+        state.users[ord.resellerKey].balance = Math.round((Number(state.users[ord.resellerKey].balance || 0) + Number(ord.price)) * 100) / 100;
+        await savePath("users/" + ord.resellerKey, state.users[ord.resellerKey]);
+      }
+      await savePath("orders/" + id, ord);
+      showToast(newStatus === "completed" ? "অর্ডার কমপ্লিট হয়েছে!" : "অর্ডার বাতিল ও টাকা রিফান্ড হয়েছে");
+      renderAll();
+    }
+
+    async function handleDeposit(id, newStatus) {
+      await loadState(true);
+      const dep = state.deposits[id];
+      if (!dep || dep.status !== "pending") return showToast("রিকোয়েস্টটি ইতিমধ্যে প্রসেস হয়েছে", "err");
+      dep.status = newStatus;
+      if (newStatus === "approved" && state.users[dep.resellerKey]) {
+        state.users[dep.resellerKey].balance = Math.round((Number(state.users[dep.resellerKey].balance || 0) + Number(dep.amount)) * 100) / 100;
+        await savePath("users/" + dep.resellerKey, state.users[dep.resellerKey]);
+      }
+      await savePath("deposits/" + id, dep);
+      showToast(newStatus === "approved" ? "ব্যালেন্স যোগ করা হয়েছে!" : "রিকোয়েস্ট বাতিল করা হয়েছে");
+      renderAll();
+    }
+
+    async function createReseller() {
+      const name = document.getElementById("newResName").value.trim();
+      const email = document.getElementById("newResEmail").value.trim().toLowerCase();
+      const password = document.getElementById("newResPass").value.trim();
+      const balance = Number(document.getElementById("newResBal").value || 0);
+      const key = toSafeKey(email);
+      if (!name || !key || password.length < 4) return showToast("সঠিক নাম, Gmail ও পাসওয়ার্ড দিন", "err");
+      if (key === "admin" || state.users[key]) return showToast("এই Gmail ইতিমধ্যে আছে!", "err");
+      state.users[key] = { key, name, email, phone:"", password, balance, status:"active", createdAt:Date.now() };
+      await savePath("users/" + key, state.users[key]);
+      document.getElementById("newResName").value = ""; document.getElementById("newResEmail").value = "";
+      document.getElementById("newResPass").value = ""; document.getElementById("newResBal").value = "0";
+      showToast("নতুন সাব-রিসেলার তৈরি হয়েছে!"); renderAll();
+    }
+
+    async function approveReseller(key) {
+      await loadState(true);
+      if (!state.users[key]) return;
+      state.users[key].status = "active";
+      await savePath("users/" + key, state.users[key]);
+      showToast("রিসেলার Approve করা হয়েছে!"); renderAll();
+    }
+
+    function openBalanceModal(key, mode) {
+      const usr = state.users[key]; if (!usr) return;
+      openModal(`<div class="card-title">${mode === "add" ? "➕ ব্যালেন্স যোগ করুন" : "➖ ব্যালেন্স কাটুন"}</div>
+        <p class="meta" style="margin-bottom:10px;">রিসেলার: <strong>${esc(usr.name)}</strong> (বর্তমান: ৳${usr.balance})</p>
+        <label>টাকার পরিমাণ (৳)</label><input type="number" id="mdlBalAmt" placeholder="পরিমাণ লিখুন" />
+        <div style="display:flex;gap:8px;"><button class="btn btn-primary" onclick="applyBalanceChange('${esc(key)}','${mode}')">নিশ্চিত করুন</button><button class="btn btn-ghost" onclick="closeModal()">বাতিল</button></div>`);
+    }
+
+    async function applyBalanceChange(key, mode) {
+      const amt = Number(document.getElementById("mdlBalAmt").value);
+      if (!amt || amt <= 0) return showToast("সঠিক পরিমাণ লিখুন", "err");
+      await loadState(true);
+      const usr = state.users[key]; if (!usr) return closeModal();
+      if (mode === "sub" && usr.balance < amt) return showToast("রিসেলারের এত ব্যালেন্স নেই!", "err");
+      usr.balance = mode === "add" ? Number(usr.balance) + amt : Number(usr.balance) - amt;
+      await savePath("users/" + key, usr); closeModal();
+      showToast("ব্যালেন্স আপডেট হয়েছে!"); renderAll();
+    }
+
+    async function toggleResellerStatus(key) {
+      const usr = state.users[key]; if (!usr) return;
+      usr.status = usr.status === "blocked" ? "active" : "blocked";
+      await savePath("users/" + key, usr);
+      showToast(usr.status === "blocked" ? "ব্লক করা হয়েছে" : "অ্যাক্টিভ করা হয়েছে"); renderAll();
+    }
+
+    function deleteReseller(key) {
+      const usr = state.users[key];
+      openModal(`<div class="card-title">রিসেলার মুছে ফেলবেন?</div>
+        <p class="meta" style="margin-bottom:14px;">আপনি কি নিশ্চিতভাবে <strong>${esc(usr ? usr.name : key)}</strong>-কে ডিলিট করতে চান?</p>
+        <div style="display:flex;gap:8px;"><button class="btn btn-red" onclick="confirmDeleteReseller('${esc(key)}')">হ্যাঁ, ডিলিট</button><button class="btn btn-ghost" onclick="closeModal()">না</button></div>`);
+    }
+    async function confirmDeleteReseller(key) {
+      delete state.users[key]; await savePath("users/" + key, null, "DELETE");
+      closeModal(); showToast("রিসেলার ডিলিট হয়েছে"); renderAll();
+    }
+
+    async function addPackage() {
+      const diamonds = Number(document.getElementById("newPkgDia").value);
+      const price = Number(document.getElementById("newPkgPrice").value);
+      let name = document.getElementById("newPkgName").value.trim();
+      if (!diamonds || !price) return showToast("পরিমাণ এবং মূল্য লিখুন", "err");
+      if (!name) name = diamonds + " Top-Up";
+      const id = "pkg_" + Date.now();
+      state.packages[id] = { id, name, diamonds, price };
+      await savePath("packages/" + id, state.packages[id]);
+      document.getElementById("newPkgDia").value = ""; document.getElementById("newPkgPrice").value = ""; document.getElementById("newPkgName").value = "";
+      showToast("নতুন প্যাকেজ যোগ হয়েছে!"); renderAll();
+    }
+    async function deletePackage(id) {
+      delete state.packages[id]; await savePath("packages/" + id, null, "DELETE");
+      showToast("প্যাকেজ ডিলিট হয়েছে"); renderAll();
+    }
+
+    async function saveSettings() {
+      state.settings.siteName = document.getElementById("setSiteName").value.trim() || "IMO Top-Up";
+      const up = Number(document.getElementById("setUnitPrice").value || 1);
+      state.settings.unitPrice = up > 0 ? up : 1;
+      state.settings.payInfo = document.getElementById("setPayInfo").value.trim();
+      state.settings.adminEmail = document.getElementById("setAdminEmail").value.trim().toLowerCase();
+      const np = document.getElementById("setAdminPass").value.trim();
+      if (np) state.settings.adminPass = np;
+      await savePath("settings", state.settings);
+      document.getElementById("setAdminPass").value = "";
+      showToast("সেটিংস সেভ করা হয়েছে!"); renderAll();
+    }
+
+    function exportBackup() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type:"application/json" }));
+      a.download = "imo-topup-backup.json"; a.click();
+    }
+    function selectPackage(id) { selectedPkgId = id; renderReseller(); }
+
+    async function submitOrder() {
+      const btn = document.getElementById("btnSubmitOrder");
+      const target = document.getElementById("ordImoTarget").value.trim();
+      const note = document.getElementById("ordNote").value.trim();
+      if (!target) return showToast("কাস্টমারের IMO ID বা নম্বর দিন", "err");
+
+      let ordName = "", ordDiamonds = 0, ordPrice = 0;
+      if (topupMode === "custom") {
+        const amt = Number(document.getElementById("customTopupAmt").value);
+        if (!amt || amt < 10 || amt > 10000 || !Number.isInteger(amt)) {
+          return showToast("দয়া করে ১০ থেকে ১০,০০০-এর মধ্যে সংখ্যা লিখুন", "err");
+        }
+        btn.disabled = true; await loadState(true);
+        const rate = Number(state.settings.unitPrice || 1);
+        ordDiamonds = amt; ordPrice = Math.round(amt * rate * 100) / 100; ordName = amt + " Top-Up";
+      } else {
+        if (!selectedPkgId || !state.packages[selectedPkgId]) return showToast("আগে একটি প্যাকেজ সিলেক্ট করুন", "err");
+        btn.disabled = true; await loadState(true);
+        const pkg = state.packages[selectedPkgId];
+        ordName = pkg.name; ordDiamonds = pkg.diamonds; ordPrice = Number(pkg.price);
+      }
+
+      const usr = state.users[session.userKey];
+      if (!usr || usr.status !== "active") { btn.disabled = false; return showToast("আপনার অ্যাকাউন্ট সক্রিয় নয়", "err"); }
+      if (Number(usr.balance) < ordPrice) { btn.disabled = false; return showToast("আপনার ব্যালেন্স পর্যাপ্ত নয়! ব্যালেন্স অ্যাড করুন।", "err"); }
+
+      usr.balance = Math.round((Number(usr.balance) - ordPrice) * 100) / 100;
+      const id = "ord_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const orderObj = { id, resellerKey:usr.key, resellerEmail:usr.email, resellerName:usr.name, packageName:ordName, diamonds:ordDiamonds, price:ordPrice, imoTarget:target, note, status:"pending", createdAt:Date.now() };
+      state.orders[id] = orderObj;
+      await savePath("users/" + usr.key, usr);
+      await savePath("orders/" + id, orderObj);
+
+      document.getElementById("ordImoTarget").value = ""; document.getElementById("ordNote").value = "";
+      btn.disabled = false; showToast("টপ-আপ অর্ডার অ্যাডমিনের কাছে পাঠানো হয়েছে!"); renderAll();
+    }
+
+    async function submitDeposit() {
+      const amount = Number(document.getElementById("depAmount").value);
+      const method = document.getElementById("depMethod").value;
+      const trxId = document.getElementById("depTrx").value.trim();
+      if (!amount || amount <= 0 || !trxId) return showToast("টাকার পরিমাণ এবং TrxID দিন", "err");
+      const usr = state.users[session.userKey];
+      const id = "dep_" + Date.now();
+      const depObj = { id, resellerKey:usr.key, resellerEmail:usr.email, resellerName:usr.name, amount, method, trxId, status:"pending", createdAt:Date.now() };
+      state.deposits[id] = depObj;
+      await savePath("deposits/" + id, depObj);
+      document.getElementById("depAmount").value = ""; document.getElementById("depTrx").value = "";
+      showToast("ব্যালেন্স রিকোয়েস্ট পাঠানো হয়েছে!"); renderAll();
+    }
+
+    function renderAll() {
+      document.getElementById("hdrSiteName").textContent = state.settings.siteName || "IMO Top-Up";
+      const ok = !!session;
+      document.getElementById("btnLogout").classList.toggle("hidden", !ok);
+      document.getElementById("loginView").classList.toggle("hidden", ok);
+      if (!ok) {
+        ["adminView","resellerView","admNav","resNav"].forEach(id => document.getElementById(id).classList.add("hidden"));
+        document.getElementById("hdrSub").textContent = "Admin & Reseller System"; return;
+      }
+      if (session.role === "admin") {
+        document.getElementById("adminView").classList.remove("hidden"); document.getElementById("admNav").classList.remove("hidden");
+        document.getElementById("resellerView").classList.add("hidden"); document.getElementById("resNav").classList.add("hidden");
+        document.getElementById("hdrSub").textContent = "Admin Panel"; renderAdmin();
+      } else {
+        const usr = state.users[session.userKey];
+        if (!usr || usr.status !== "active") { logout(); return; }
+        document.getElementById("resellerView").classList.remove("hidden"); document.getElementById("resNav").classList.remove("hidden");
+        document.getElementById("adminView").classList.add("hidden"); document.getElementById("admNav").classList.add("hidden");
+        document.getElementById("hdrSub").textContent = "Sub-Reseller: " + usr.name; renderReseller();
+      }
+    }
+
+    function orderCardHtml(o, isAdmin) {
+      return `<div class="list-item">
+        <div class="row-between"><strong>💎 ${esc(o.packageName)} — ৳${o.price}</strong><span class="badge b-${o.status}">${o.status.toUpperCase()}</span></div>
+        <div class="meta">IMO Target: <strong style="color:#fff;">${esc(o.imoTarget)}</strong><br/>
+        ${isAdmin ? `রিসেলার: <strong>${esc(o.resellerName)}</strong> (${esc(o.resellerEmail || "")})<br/>` : ""}
+        ${o.note ? `নোট: ${esc(o.note)}<br/>` : ""}সময়: ${fmtTime(o.createdAt)}</div>
+        ${isAdmin && o.status === "pending" ? `<div class="actions-row">
+          <button class="btn btn-green btn-sm" onclick="updateOrderStatus('${o.id}','completed')">✓ Complete</button>
+          <button class="btn btn-red btn-sm" onclick="updateOrderStatus('${o.id}','rejected')">✕ Reject & Refund</button>
+        </div>` : ""}
+      </div>`;
+    }
+
+    function renderAdmin() {
+      const orders = Object.values(state.orders || {}).sort((a,b) => b.createdAt - a.createdAt);
+      const deposits = Object.values(state.deposits || {}).sort((a,b) => b.createdAt - a.createdAt);
+      const users = Object.values(state.users || {}).sort((a,b) => (a.status === "pending" ? -1 : 1));
+      const pkgs = Object.values(state.packages || {}).sort((a,b) => a.price - b.price);
+      const pOrd = orders.filter(o => o.status === "pending"), pDep = deposits.filter(d => d.status === "pending"), pUsr = users.filter(u => u.status === "pending");
+
+      document.getElementById("stPending").textContent = pOrd.length;
+      document.getElementById("stCompleted").textContent = orders.filter(o => o.status === "completed").length;
+      document.getElementById("stResellers").textContent = users.filter(u => u.status === "active").length;
+      document.getElementById("stTotalBal").textContent = "৳" + users.reduce((s,u) => s + Number(u.balance || 0), 0);
+
+      [["badgeOrders", pOrd.length], ["badgeDeposits", pDep.length], ["badgeResellers", pUsr.length]].forEach(([id, n]) => {
+        const el = document.getElementById(id); el.textContent = n; el.classList.toggle("hidden", n === 0);
+      });
+
+      document.getElementById("admQuickOrders").innerHTML = pOrd.length ? pOrd.slice(0,5).map(o => orderCardHtml(o, true)).join("") : '<p class="meta">কোনো পেন্ডিং অর্ডার নেই।</p>';
+      const flt = orderFilter === "all" ? orders : orders.filter(o => o.status === orderFilter);
+      document.getElementById("admOrdersList").innerHTML = flt.length ? flt.map(o => orderCardHtml(o, true)).join("") : '<div class="card"><p class="meta">কোনো অর্ডার পাওয়া যায়নি।</p></div>';
+
+      document.getElementById("admDepositsList").innerHTML = deposits.length ? deposits.map(d => `<div class="list-item">
+        <div class="row-between"><strong>৳${d.amount} (${esc(d.method)})</strong><span class="badge b-${d.status}">${d.status.toUpperCase()}</span></div>
+        <div class="meta">রিসেলার: <strong>${esc(d.resellerName)}</strong> (${esc(d.resellerEmail || "")})<br/>TrxID: <strong style="color:#fff;">${esc(d.trxId)}</strong> | ${fmtTime(d.createdAt)}</div>
+        ${d.status === "pending" ? `<div class="actions-row"><button class="btn btn-green btn-sm" onclick="handleDeposit('${d.id}','approved')">✓ Approve</button><button class="btn btn-red btn-sm" onclick="handleDeposit('${d.id}','rejected')">✕ Reject</button></div>` : ""}
+      </div>`).join("") : '<p class="meta">কোনো ডিপোজিট রিকোয়েস্ট নেই।</p>';
+
+      document.getElementById("admResellersList").innerHTML = users.length ? users.map(u => `<div class="list-item">
+        <div class="row-between"><strong>${esc(u.name)}</strong><span class="badge b-${u.status || 'active'}">${(u.status || 'active').toUpperCase()}</span></div>
+        <div class="meta">Gmail: <strong style="color:#fff;">${esc(u.email)}</strong>${u.phone ? ` | ফোন: ${esc(u.phone)}` : ""}<br/>ব্যালেন্স: <strong style="color:var(--primary);font-size:14px;">৳${u.balance}</strong> | পাসওয়ার্ড: <code>${esc(u.password)}</code></div>
+        <div class="actions-row">
+          ${u.status === "pending" ? `<button class="btn btn-green btn-sm" onclick="approveReseller('${esc(u.key)}')">✓ Approve করুন</button>` : `
+            <button class="btn btn-green btn-sm" onclick="openBalanceModal('${esc(u.key)}','add')">+ ব্যালেন্স</button>
+            <button class="btn btn-ghost btn-sm" onclick="openBalanceModal('${esc(u.key)}','sub')">- ব্যালেন্স</button>
+            <button class="btn btn-blue btn-sm" onclick="toggleResellerStatus('${esc(u.key)}')">${u.status === 'blocked' ? 'Unblock' : 'Block'}</button>
+          `}
+          <button class="btn btn-red btn-sm" onclick="deleteReseller('${esc(u.key)}')">Delete</button>
+        </div>
+      </div>`).join("") : '<p class="meta">কোনো সাব-রিসেলার নেই।</p>';
+
+      document.getElementById("admPackagesList").innerHTML = pkgs.map(p => `<div class="list-item row-between">
+        <div><strong>💎 ${esc(p.name)}</strong><div class="meta">${p.diamonds} Top-Up — ৳${p.price}</div></div>
+        <button class="btn btn-red btn-sm" onclick="deletePackage('${p.id}')">মুছুন</button>
+      </div>`).join("");
+
+      const ae = document.activeElement?.id;
+      if (ae !== "setSiteName") document.getElementById("setSiteName").value = state.settings.siteName || "";
+      if (ae !== "setUnitPrice") document.getElementById("setUnitPrice").value = state.settings.unitPrice || 1;
+      if (ae !== "setPayInfo") document.getElementById("setPayInfo").value = state.settings.payInfo || "";
+      if (ae !== "setAdminEmail") document.getElementById("setAdminEmail").value = state.settings.adminEmail || "";
+    }
+
+    function renderReseller() {
+      const usr = state.users[session.userKey];
+      document.getElementById("resGreeting").textContent = usr.name;
+      document.getElementById("resEmailLabel").textContent = usr.email;
+      document.getElementById("resWalletBal").textContent = "৳" + usr.balance;
+      document.getElementById("resPayInfoBox").textContent = state.settings.payInfo || "অ্যাডমিনের সাথে যোগাযোগ করুন";
+      updateCustomCost();
+
+      const pkgs = Object.values(state.packages || {}).sort((a,b) => a.price - b.price);
+      if (!selectedPkgId && pkgs.length) selectedPkgId = pkgs[0].id;
+      document.getElementById("resPkgGrid").innerHTML = pkgs.length ? pkgs.map(p => `<div class="pkg-item ${selectedPkgId === p.id ? 'selected' : ''}" onclick="selectPackage('${p.id}')">
+        <div class="pkg-diamond">💎 ${p.diamonds}</div><div class="pkg-name">${esc(p.name)}</div><div class="pkg-price">৳${p.price}</div>
+      </div>`).join("") : '<p class="meta">কোনো প্যাকেজ নেই।</p>';
+
+      const myOrd = Object.values(state.orders || {}).filter(o => o.resellerKey === usr.key).sort((a,b) => b.createdAt - a.createdAt);
+      document.getElementById("resOrdersList").innerHTML = myOrd.length ? myOrd.map(o => orderCardHtml(o, false)).join("") : '<p class="meta">আপনি এখনো কোনো অর্ডার করেননি।</p>';
+
+      const myDep = Object.values(state.deposits || {}).filter(d => d.resellerKey === usr.key).sort((a,b) => b.createdAt - a.createdAt);
+      document.getElementById("resDepositsList").innerHTML = myDep.length ? myDep.map(d => `<div class="list-item">
+        <div class="row-between"><strong>৳${d.amount} (${esc(d.method)})</strong><span class="badge b-${d.status}">${d.status.toUpperCase()}</span></div>
+        <div class="meta">TrxID: ${esc(d.trxId)} | ${fmtTime(d.createdAt)}</div>
+      </div>`).join("") : '<p class="meta">কোনো রিকোয়েস্ট নেই।</p>';
+    }
+
+    loadState();
+    setInterval(() => {
+      if (!isCloud() || !session) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      loadState(true);
+    }, 5000);
+  </script>
+</body>
+</html>
