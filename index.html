@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>IMO Top-Up | Admin & Sub-Reseller</title>
+  <style>
+    :root {
+      --bg:#0b1120; --card:#131c31; --card2:#1b2742; --border:#263554;
+      --primary:#f97316; --primary-dark:#ea580c; --green:#10b981;
+      --red:#ef4444; --yellow:#f59e0b; --blue:#3b82f6; --text:#f1f5f9; --muted:#94a3b8;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; -webkit-tap-highlight-color:transparent; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:84px; }
+    .container { max-width:520px; margin:0 auto; padding:14px; }
+    .hidden { display:none !important; }
+    .topbar { position:sticky; top:0; z-index:30; background:rgba(11,17,32,0.95); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); padding:12px 14px; }
+    .topbar-inner { max-width:520px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .brand-logo { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#f97316,#fb923c); display:flex; align-items:center; justify-content:center; font-size:16px; }
+    .brand-title { font-size:15px; font-weight:700; }
+    .brand-sub { font-size:11px; color:var(--muted); }
+    .pill { font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px; background:var(--card2); border:1px solid var(--border); color:var(--muted); }
+    .pill.live { color:#34d399; border-color:rgba(16,185,129,0.4); background:rgba(16,185,129,0.1); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:14px; }
+    .card-title { font-size:15px; font-weight:700; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:600; }
+    input, select, textarea { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:11px; padding:11px 13px; font-size:14px; outline:none; margin-bottom:12px; }
+    input:focus, select:focus, textarea:focus { border-color:var(--primary); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%; padding:12px 16px; border:none; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; }
+    .btn:disabled { opacity:0.55; }
+    .btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; }
+    .btn-green { background:var(--green); color:#fff; }
+    .btn-red { background:var(--red); color:#fff; }
+    .btn-blue { background:var(--blue); color:#fff; }
+    .btn-ghost { background:var(--card2); color:var(--text); border:1px solid var(--border); }
+    .btn-sm { width:auto; padding:7px 12px; font-size:12px; border-radius:9px; }
+    .auth-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; background:var(--bg); padding:5px; border-radius:12px; border:1px solid var(--border); }
+    .auth-tab { padding:9px; border:none; border-radius:9px; background:transparent; color:var(--muted); font-size:13px; font-weight:700; cursor:pointer; }
+    .auth-tab.active { background:var(--primary); color:#fff; }
+    .wallet-card { background:linear-gradient(135deg,#ea580c,#f97316,#fb923c); border-radius:18px; padding:18px; color:#fff; margin-bottom:14px; }
+    .wallet-label { font-size:12px; opacity:0.92; font-weight:600; }
+    .wallet-amount { font-size:30px; font-weight:800; margin:4px 0 12px; }
+    .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+    .stat-box { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:13px; }
+    .stat-label { font-size:11px; color:var(--muted); }
+    .stat-val { font-size:20px; font-weight:800; margin-top:4px; }
+    .pkg-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+    .pkg-item { background:var(--card2); border:2px solid var(--border); border-radius:14px; padding:12px; cursor:pointer; text-align:center; }
+    .pkg-item.selected { border-color:var(--primary); background:rgba(249,115,22,0.14); }
+    .pkg-diamond { font-size:15px; font-weight:800; color:#38bdf8; }
+    .pkg-name { font-size:11px; color:var(--muted); margin:3px 0; }
+    .pkg-price { font-size:15px; font-weight:800; color:#fff; }
+    .quick-amts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+    .q-btn { background:var(--card2); border:1px solid var(--border); color:var(--text); padding:9px 6px; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; }
+    .q-btn.active { border-color:var(--primary); background:rgba(249,115,22,0.18); color:#fdba74; }
+    .amt-input-row { display:flex; gap:8px; align-items:stretch; margin-bottom:12px; }
+    .amt-input-row input { margin-bottom:0; flex:1; font-size:16px; font-weight:800; }
+    .side-btn { border:1px solid var(--border); background:var(--card2); color:var(--text); border-radius:11px; padding:0 12px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; }
+    .side-btn.dbl { background:linear-gradient(135deg,#2563eb,#3b82f6); border-color:#3b82f6; color:#fff; }
+    .cost-preview { background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); color:#6ee7b7; border-radius:11px; padding:10px 12px; font-size:13px; font-weight:700; margin-bottom:12px; display:flex; justify-content:space-between; }
+    .list-item { background:var(--card2); border:1px solid var(--border); border-radius:13px; padding:12px; margin-bottom:10px; }
+    .row-between { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; display:inline-block; }
+    .b-pending { background:rgba(245,158,11,0.16); color:#fbbf24; }
+    .b-completed, .b-approved, .b-active { background:rgba(16,185,129,0.16); color:#34d399; }
+    .b-rejected, .b-blocked { background:rgba(239,68,68,0.16); color:#f87171; }
+    .meta { font-size:12px; color:var(--muted); margin-top:5px; line-height:1.5; word-break:break-word; }
+    .actions-row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+    .chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:10px; }
+    .chip { padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600; background:var(--card2); border:1px solid var(--border); color:var(--muted); cursor:pointer; white-space:nowrap; }
+    .chip.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; background:rgba(19,28,49,0.96); backdrop-filter:blur(12px); border-top:1px solid var(--border); }
+    .bottom-nav-inner { max-width:520px; margin:0 auto; display:flex; }
+    .nav-btn { flex:1; background:none; border:none; color:var(--muted); padding:9px 4px; font-size:11px; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; position:relative; }
+    .nav-btn.active { color:var(--primary); }
+    .nav-ico { font-size:18px; }
+    .nav-dot { position:absolute; top:5px; right:18%; background:var(--red); color:#fff; font-size:10px; font-weight:800; padding:1px 5px; border-radius:999px; }
+    .toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:99; background:#1e293b; color:#fff; border:1px solid var(--border); padding:11px 18px; border-radius:12px; font-size:13px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,0.45); max-width:92%; text-align:center; }
+    .toast.ok { border-color:var(--green); background:#064e3b; }
+    .toast.err { border-color:var(--red); background:#7f1d1d; }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:80; display:flex; align-items:center; justify-content:center; padding:16px; }
+    .modal { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; width:100%; max-width:420px; }
+    .info-box { background:rgba(59,130,246,0.1); border:1px dashed rgba(59,130,246,0.45); border-radius:12px; padding:11px; font-size:12px; color:#bfdbfe; margin-top:12px; line-height:1.6; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">💎</div>
+        <div>
+          <div class="brand-title" id="hdrSiteName">IMO Top-Up</div>
+          <div class="brand-sub" id="hdrSub">Admin & Reseller System</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="pill" id="syncBadge">Syncing...</span>
+        <button class="btn btn-ghost btn-sm hidden" id="btnLogout" onclick="logout()">লগআউট</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <!-- LOGIN & SIGNUP -->
+  <div id="loginView" class="container" style="margin-top:16px;">
+    <div class="card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabBtnLogin" onclick="switchAuthTab('login')">🔐 লগইন করুন</button>
+        <button class="auth-tab" id="tabBtnSignup" onclick="switchAuthTab('signup')">✉️ নতুন অ্যাকাউন্ট</button>
+      </div>
+      <div id="authLoginForm">
+        <label>Gmail অ্যাড্রেস অথবা ইউজারনেম</label>
+        <input type="text" id="loginUser" placeholder="যেমন: name@gmail.com বা admin" autocomplete="off" />
+        <label>পাসওয়ার্ড</label>
+        <input type="password" id="loginPass" placeholder="পাসওয়ার্ড দিন" autocomplete="off" />
+        <button class="btn btn-primary" id="btnLoginSubmit" onclick="handleLogin()">লগইন করুন</button>
+        <div class="info-box">
+          নতুন রিসেলার হলে উপরের <strong>"নতুন অ্যাকাউন্ট"</strong>-এ ক্লিক করে Gmail দিয়ে অ্যাকাউন্ট খুলুন।<br/>
+          টেস্ট রিসেলার: <code>reseller1@gmail.com</code> | পাসওয়ার্ড: <code>123456</code>
+        </div>
+      </div>
+      <div id="authSignupForm" class="hidden">
+        <label>আপনার নাম</label>
+        <input type="text" id="regName" placeholder="যেমন: Rahim Telecom" />
+        <label>আপনার Gmail অ্যাড্রেস</label>
+        <input type="email" id="regEmail" placeholder="যেমন: rahim@gmail.com" />
+        <label>মোবাইল নম্বর (ঐচ্ছিক)</label>
+        <input type="tel" id="regPhone" placeholder="যেমন: 017XXXXXXXX" />
+        <label>নতুন পাসওয়ার্ড দিন</label>
+        <input type="password" id="regPass" placeholder="কমপক্ষে ৪ সংখ্যার পাসওয়ার্ড" />
+        <button class="btn btn-green" id="btnSignupSubmit" onclick="handleSignup()">অ্যাকাউন্ট তৈরি করুন</button>
+        <div class="info-box">অ্যাকাউন্ট খোলার পর অ্যাডমিন অনুমতি (Approve) দিলে লগইন করতে পারবেন।</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="adminView" class="container hidden">
+    <div id="admTabDash">
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-label">পেন্ডিং অর্ডার</div><div class="stat-val" style="color:var(--yellow);" id="stPending">0</div></div>
+        <div class="stat-box"><div class="stat-label">কমপ্লিট অর্ডার</div><div class="stat-val" style="color:var(--green);" id="stCompleted">0</div></div>
+        <div class="stat-box"><div class="stat-label">অ্যাক্টিভ রিসেলার</div><div class="stat-val" id="stResellers">0</div></div>
+        <div class="stat-box"><div class="stat-label">রিসেলারদের মোট ব্যালেন্স</div><div class="stat-val" style="color:var(--primary);" id="stTotalBal">৳0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>⏳ নতুন পেন্ডিং অর্ডার</span><button class="btn btn-ghost btn-sm" onclick="switchAdmTab('orders')">সব দেখুন</button></div>
+        <div id="admQuickOrders"></div>
+      </div>
+    </div>
+
+    <div id="admTabOrders" class="hidden">
+      <div class="chips" id="admOrderChips">
+        <button class="chip active" onclick="setOrderFilter('all',this)">সব</button>
+        <button class="chip" onclick="setOrderFilter('pending',this)">Pending</button>
+        <button class="chip" onclick="setOrderFilter('completed',this)">Completed</button>
+        <button class="chip" onclick="setOrderFilter('rejected',this)">Rejected</button>
+      </div>
+      <div id="admOrdersList"></div>
+    </div>
+
+    <div id="admTabDeposits" class="hidden">
+      <div class="card"><div class="card-title">💳 ব্যালেন্স রিকোয়েস্ট (Deposit)</div><div id="admDepositsList"></div></div>
+    </div>
+
+    <div id="admTabResellers" class="hidden">
+      <div class="card">
+        <div class="card-title">➕ সরাসরি নতুন রিসেলার যোগ করুন</div>
+        <label>রিসেলারের নাম</label><input type="text" id="newResName" placeholder="যেমন: Rahim Telecom" />
+        <label>Gmail অ্যাড্রেস</label><input type="email" id="newResEmail" placeholder="যেমন: rahim@gmail.com" />
+        <label>পাসওয়ার্ড</label><input type="text" id="newResPass" placeholder="কমপক্ষে ৪ সংখ্যার পাসওয়ার্ড" />
+        <label>শুরুর ব্যালেন্স (৳)</label><input type="number" id="newResBal" value="0" />
+        <button class="btn btn-primary" onclick="createReseller()">রিসেলার তৈরি করুন</button>
+      </div>
+      <div class="card"><div class="card-title">👥 সাব-রিসেলার তালিকা</div><div id="admResellersList"></div></div>
+    </div>
+
+    <div id="admTabSettings" class="hidden">
+      <div class="card">
+        <div class="card-title">💎 প্যাকেজ ম্যানেজ</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label>পরিমাণ</label><input type="number" id="newPkgDia" placeholder="যেমন: 500" /></div>
+          <div><label>মূল্য (৳)</label><input type="number" id="newPkgPrice" placeholder="যেমন: 500" /></div>
+        </div>
+        <label>প্যাকেজের নাম (ঐচ্ছিক)</label><input type="text" id="newPkgName" placeholder="যেমন: 500 Top-Up" />
+        <button class="btn btn-primary" onclick="addPackage()">প্যাকেজ যোগ করুন</button>
+        <div id="admPackagesList" style="margin-top:14px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚙️ সাইট ও অ্যাডমিন সেটিংস</div>
+        <label>সাইটের নাম</label><input type="text" id="setSiteName" />
+        <label>১০–১০,০০০ ইচ্ছামত টপ-আপের প্রতি ১ ইউনিটের দাম (৳)</label><input type="number" step="0.01" id="setUnitPrice" placeholder="যেমন: 1" />
+        <label>পেমেন্ট নম্বর (bKash/Nagad)</label><textarea id="setPayInfo" rows="2"></textarea>
+        <label>অ্যাডমিন Gmail (ঐচ্ছিক)</label><input type="email" id="setAdminEmail" placeholder="যেমন: nurulasf40@gmail.com" />
+        <label>নতুন অ্যাডমিন পাসওয়ার্ড (না বদলালে খালি রাখুন)</label><input type="password" id="setAdminPass" placeholder="নতুন পাসওয়ার্ড দিন" />
+        <button class="btn btn-green" onclick="saveSettings()">সেটিংস সেভ করুন</button>
+      </div>
+      <div class="card">
+        <div class="card-title">☁️ ব্যাকআপ ও সিঙ্ক</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" onclick="loadState()">রিফ্রেশ করুন</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportBackup()">ব্যাকআপ ডাউনলোড</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESELLER VIEW -->
+  <div id="resellerView" class="container hidden">
+    <div id="resTabTopup">
+      <div class="wallet-card">
+        <div class="wallet-label">স্বাগতম, <span id="resGreeting">Reseller</span> (<span id="resEmailLabel"></span>)</div>
+        <div class="wallet-amount" id="resWalletBal">৳0</div>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="switchResTab('balance')">➕ ব্যালেন্স অ্যাড রিকোয়েস্ট</button>
+      </div>
+
+      <div class="card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="modeBtnCustom" onclick="switchTopupMode('custom')">🔢 ইচ্ছামত (১০–১০K)</button>
+          <button class="auth-tab" id="modeBtnPkg" onclick="switchTopupMode('pkg')">💎 প্যাকেজ লিস্ট</button>
+        </div>
+
+        <div id="topupCustomBox">
+          <label>দ্রুত সিলেক্ট করুন (১০ থেকে ১০,০০০)</label>
+          <div class="quick-amts" id="quickAmtGrid">
+            <button type="button" class="q-btn" onclick="setQuickAmt(10)">10</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(50)">50</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(100)">100</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(500)">500</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(1000)">1,000</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(2000)">2,000</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(5000)">5,000</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(7500)">7,500</button>
+            <button type="button" class="q-btn" onclick="setQuickAmt(10000)">10,000</button>
+          </div>
+          <label>ইচ্ছামত পরিমাণ লিখুন (১০ – ১০,০০০) ও পাশে ×2 দিয়ে ডাবল করুন</label>
+          <div class="amt-input-row">
+            <input type="number" id="customTopupAmt" min="10" max="10000" value="500" oninput="updateCustomCost()" placeholder="যেমন: 500" />
+            <button type="button" class="side-btn" onclick="addCustomAmt(100)">+100</button>
+            <button type="button" class="side-btn dbl" onclick="doubleCustomAmt()">×2 ডাবল</button>
+          </div>
+          <div class="cost-preview"><span>মোট খরচ হবে:</span><span id="customCostText">৳500</span></div>
+        </div>
+
+        <div id="topupPkgBox" class="hidden"><div class="pkg-grid" id="resPkgGrid"></div></div>
+
+        <div class="card-title" style="margin-top:6px;">📲 কাস্টমারের IMO তথ্য দিন</div>
+        <label>IMO ID / ফোন নম্বর</label>
+        <input type="text" id="ordImoTarget" placeholder="যেমন: 017XXXXXXXX বা IMO ID" />
+        <label>নোট (ঐচ্ছিক)</label>
+        <input type="text" id="ordNote" placeholder="কাস্টমারের নাম বা বাড়তি তথ্য" />
+        <button class="btn btn-primary" id="btnSubmitOrder" onclick="submitOrder()">অর্ডার কনফার্ম করুন</button>
+      </div>
+    </div>
+
+    <div id="resTabOrders" class="hidden">
+      <div class="card"><div class="card-title">📦 আমার টপ-আপ অর্ডারসমূহ</div><div id="resOrdersList"></div></div>
+    </div>
+
+    <div id="resTabBalance" class="hidden">
+      <div class="card"><div class="card-title">🏦 পেমেন্ট পাঠানোর তথ্য</div><p class="meta" id="resPayInfoBox" style="color:#e2e8f0;"></p></div>
+      <div class="card">
+        <div class="card-title">💳 ব্যালেন্স রিকোয়েস্ট পাঠান</div>
+        <label>টাকার পরিমাণ (৳)</label><input type="number" id="depAmount" placeholder="যেমন: 500" />
+        <label>পেমেন্ট মাধ্যম</label>
+        <select id="depMethod"><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option><option value="Bank/Cash">অন্যান্য / ক্যাশ</option></select>
+        <label>TrxID / শেষের ৪ সংখ্যা</label><input type="text" id="depTrx" placeholder="যেমন: 9K4L2M8P" />
+        <button class="btn btn-primary" onclick="submitDeposit()">রিকোয়েস্ট পাঠান</button>
+      </div>
+      <div class="card"><div class="card-title">🧾 আমার ব্যালেন্স রিকোয়েস্ট</div><div id="resDepositsList"></div></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div id="admNav" class="bottom-nav hidden">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="dash" onclick="switchAdmTab('dash')"><span class="nav-ico">📊</span><span>ড্যাশবোর্ড</span></button>
+      <button class="nav-btn" data-tab="orders" onclick="switchAdmTab('orders')"><span class="nav-ico">📦</span><span>অর্ডার</span><span class="nav-dot hidden" id="badgeOrders">0</span></button>
+      <button class="nav-btn" data-tab="deposits" onclick="switchAdmTab('deposits')"><span class="nav-ico">💳</span><span>ডিপোজিট</span><span class="nav-dot hidden" id="badgeDeposits">0</span></button>
+      <button class="nav-btn" data-tab="resellers" onclick="switchAdmTab('resellers')"><span class="nav-ico">👥</span><span>রিসেলার</span><span class="nav-dot hidden" id="badgeResellers">0</span></button>
+      <button class="nav-btn" data-tab="settings" onclick="switchAdmTab('settings')"><span class="nav-ico">⚙️</span><span>সেটিংস</span></button>
+    </div>
+  </div>
+
+  <div id="resNav" class="bottom-nav hidden">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="topup" onclick="switchResTab('topup')"><span class="nav-ico">💎</span><span>টপ-আপ</span></button>
+      <button class="nav-btn" data-tab="orders" onclick="switchResTab('orders')"><span class="nav-ico">📦</span><span>অর্ডার হিস্ট্রি</span></button>
+      <button class="nav-btn" data-tab="balance" onclick="switchResTab('balance')"><span class="nav-ico">💳</span><span>ব্যালেন্স</span></button>
+    </div>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://imo-topup-94f1b-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const STORAGE_KEY = "imo_topup_sys_v5";
+
+    let state = {
+      settings: {
+        siteName: "IMO Top-Up",
+        adminPass: "admin123",
+        adminEmail: "",
+        unitPrice: 1,
+        payInfo: "bKash / Nagad Personal: 01700-000000 (Send Money করে TrxID দিন)"
+      },
+      users: {
+        reseller1_gmail_com: {
+          key: "reseller1_gmail_com",
+          name: "Demo Reseller",
+          email: "reseller1@gmail.com",
+          phone: "",
+          password: "123456",
+          balance: 1000,
+          status: "active",
+          createdAt: Date.now()
+        }
+      },
+      packages: {
+        p1: { id:"p1", name:"10 Top-Up", diamonds:10, price:10 },
+        p2: { id:"p2", name:"50 Top-Up", diamonds:50, price:50 },
+        p3: { id:"p3", name:"100 Top-Up", diamonds:100, price:100 },
+        p4: { id:"p4", name:"500 Top-Up", diamonds:500, price:500 },
+        p5: { id:"p5", name:"1,000 Top-Up", diamonds:1000, price:1000 },
+        p6: { id:"p6", name:"2,000 Top-Up", diamonds:2000, price:2000 },
+        p7: { id:"p7", name:"5,000 Top-Up", diamonds:5000, price:5000 },
+        p8: { id:"p8", name:"10,000 Top-Up", diamonds:10000, price:10000 }
+      },
+      orders: {},
+      deposits: {}
+    };
+
+    let session = null;
+    try { session = JSON.parse(localStorage.getItem("imo_session_v2") || "null"); } catch {}
+    let selectedPkgId = null, topupMode = "custom", orderFilter = "all";
+
+    const isCloud = () => typeof FIREBASE_DB_URL === "string" && FIREBASE_DB_URL.trim().startsWith("http");
+    const fbUrl = p => FIREBASE_DB_URL.trim().replace(/\/+$/, "") + "/" + p + ".json";
+    const toSafeKey = v => String(v || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    const fmtTime = ts => new Date(ts).toLocaleString("bn-BD", { dateStyle:"short", timeStyle:"short" });
+
+    async function fetchFast(url, opts = {}, ms = 4000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      try {
+        return await fetch(url, { ...opts, signal: ctrl.signal });
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    function showToast(msg, type = "ok") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast " + (type === "err" ? "err" : "ok");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+    function openModal(html) { document.getElementById("modalContent").innerHTML = html; document.getElementById("modalBg").classList.remove("hidden"); }
+    function closeModal() { document.getElementById("modalBg").classList.add("hidden"); }
+
+    function switchAuthTab(tab) {
+      document.getElementById("tabBtnLogin").classList.toggle("active", tab === "login");
+      document.getElementById("tabBtnSignup").classList.toggle("active", tab === "signup");
+      document.getElementById("authLoginForm").classList.toggle("hidden", tab !== "login");
+      document.getElementById("authSignupForm").classList.toggle("hidden", tab !== "signup");
+    }
+    function switchTopupMode(mode) {
+      topupMode = mode;
+      document.getElementById("modeBtnCustom").classList.toggle("active", mode === "custom");
+      document.getElementById("modeBtnPkg").classList.toggle("active", mode === "pkg");
+      document.getElementById("topupCustomBox").classList.toggle("hidden", mode !== "custom");
+      document.getElementById("topupPkgBox").classList.toggle("hidden", mode !== "pkg");
+    }
+    function setQuickAmt(val) { document.getElementById("customTopupAmt").value = val; updateCustomCost(); }
+    function ad
