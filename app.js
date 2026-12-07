@@ -7,15 +7,44 @@ var st={
   orders:{},deposits:{}
 };
 var sess=null;try{sess=JSON.parse(localStorage.getItem("imo_s6")||"null");}catch(e){}
-var selP=null,mode="c",flt="all";
+var selP=null,mode="c",flt="all",lastPend=null;
 
 function $(i){return document.getElementById(i);}
 function sKey(v){return String(v||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"_");}
 function esc(s){return String(s===undefined||s===null?"":s).replace(/[&<>"']/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];});}
 function fTime(t){return new Date(t).toLocaleString("bn-BD",{dateStyle:"short",timeStyle:"short"});}
-function toast(m,e){var x=$("tst");x.textContent=m;x.className="toast "+(e?"err":"ok");clearTimeout(x._t);x._t=setTimeout(function(){x.classList.add("hide");},2800);}
+function toast(m,e){var x=$("tst");x.textContent=m;x.className="toast "+(e?"err":"ok");clearTimeout(x._t);x._t=setTimeout(function(){x.classList.add("hide");},3000);}
 function openM(h){$("mCnt").innerHTML=h;$("mBg").classList.remove("hide");}
 function closeM(){$("mBg").classList.add("hide");}
+
+function playBeep(){
+  try{
+    var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    var ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.setValueAtTime(880,ctx.currentTime);
+    o.frequency.setValueAtTime(1174,ctx.currentTime+0.12);
+    g.gain.setValueAtTime(0.25,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.35);
+    o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.36);
+  }catch(e){}
+}
+function askNotif(){
+  if(!("Notification" in window))return toast("এই ব্রাউজারে নোটিফিকেশন সাপোর্ট নেই",1);
+  Notification.requestPermission().then(function(p){
+    if(p==="granted"){toast("নোটিফিকেশন চালু হয়েছে!");playBeep();renderAll();}
+    else toast("নোটিফিকেশন অনুমতি দেওয়া হয়নি",1);
+  });
+}
+function fireAlert(total){
+  playBeep();
+  try{if(navigator.vibrate)navigator.vibrate([250,100,250]);}catch(e){}
+  toast("🔔 নতুন রিকোয়েস্ট এসেছে! (মোট: "+total+"টি)");
+  try{
+    if("Notification" in window&&Notification.permission==="granted"){
+      new Notification("IMO Top-Up: নতুন রিকোয়েস্ট!",{body:"মোট "+total+"টি পেন্ডিং রিকোয়েস্ট অপেক্ষা করছে।"});
+    }
+  }catch(e){}
+}
 
 function fastFetch(url,opt){
   return new Promise(function(res,rej){
@@ -76,7 +105,7 @@ async function doLogin(){
   var ae=(st.settings.adminEmail||"").trim().toLowerCase();
   if(raw==="admin"||(ae&&raw===ae)){
     if(p!==st.settings.adminPass)return toast("অ্যাডমিন পাসওয়ার্ড ভুল!",1);
-    sess={role:"admin",k:"admin"};
+    sess={role:"admin",k:"admin"};lastPend=null;
   }else{
     var k=sKey(raw),u=st.users[k]||Object.values(st.users).find(function(x){return(x.email||"").toLowerCase()===raw;});
     if(!u||u.password!==p)return toast("Gmail বা পাসওয়ার্ড ভুল!",1);
@@ -100,7 +129,7 @@ async function doSignup(){
   swAuth("l");toast("অ্যাকাউন্ট তৈরি হয়েছে! অ্যাডমিন Approve করলে ঢুকতে পারবেন।");
 }
 
-function logout(){sess=null;localStorage.removeItem("imo_s6");renderAll();}
+function logout(){sess=null;lastPend=null;localStorage.removeItem("imo_s6");document.title="IMO Top-Up";renderAll();}
 function admTab(t){
   ["Dash","Ord","Dep","Res","Set"].forEach(function(x){$("a"+x).classList.toggle("hide",x.toLowerCase()!==t);});
   document.querySelectorAll("#nAdm .nb").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-t")===t);});
@@ -216,6 +245,9 @@ function renderAll(){
 function oHtml(o,isA){
   return '<div class="item"><div class="row"><strong>💎 '+esc(o.packageName)+' — ৳'+o.price+'</strong><span class="bdg b-'+o.status+'">'+o.status.toUpperCase()+'</span></div><div class="meta">IMO: <strong style="color:#fff">'+esc(o.imoTarget)+'</strong><br>'+(isA?'রিসেলার: <strong>'+esc(o.resellerName)+'</strong> ('+esc(o.resellerEmail)+')<br>':'')+(o.note?'নোট: '+esc(o.note)+'<br>':'')+fTime(o.createdAt)+'</div>'+(isA&&o.status==="pending"?'<div class="acts"><button class="btn bg bsm" onclick="ordSt(\''+o.id+'\',\'completed\')">✓ Complete</button><button class="btn brr bsm" onclick="ordSt(\''+o.id+'\',\'rejected\')">✕ Reject & Refund</button></div>':'')+'</div>';
 }
+function depHtml(d){
+  return '<div class="item"><div class="row"><strong>💳 ৳'+d.amount+' ('+esc(d.method)+')</strong><span class="bdg b-'+d.status+'">'+d.status.toUpperCase()+'</span></div><div class="meta">'+esc(d.resellerName)+' | TrxID: <strong style="color:#fff">'+esc(d.trxId)+'</strong><br>'+fTime(d.createdAt)+'</div>'+(d.status==="pending"?'<div class="acts"><button class="btn bg bsm" onclick="depSt(\''+d.id+'\',\'approved\')">✓ Approve</button><button class="btn brr bsm" onclick="depSt(\''+d.id+'\',\'rejected\')">✕ Reject</button></div>':'')+'</div>';
+}
 
 function renderAdm(){
   var ords=Object.values(st.orders||{}).sort(function(a,b){return b.createdAt-a.createdAt;});
@@ -223,44 +255,31 @@ function renderAdm(){
   var usrs=Object.values(st.users||{}).sort(function(a,b){return a.status==="pending"?-1:1;});
   var pkgs=Object.values(st.packages||{}).sort(function(a,b){return a.price-b.price;});
   var pO=ords.filter(function(o){return o.status==="pending";}),pD=deps.filter(function(d){return d.status==="pending";}),pU=usrs.filter(function(u){return u.status==="pending";});
+  var totP=pO.length+pD.length+pU.length;
+
+  document.title=(totP>0?"("+totP+") ":"")+(st.settings.siteName||"IMO Top-Up");
+  if(lastPend!==null&&totP>lastPend)fireAlert(totP);
+  lastPend=totP;
 
   $("stP").textContent=pO.length;$("stC").textContent=ords.filter(function(o){return o.status==="completed";}).length;
   $("stR").textContent=usrs.filter(function(u){return u.status==="active";}).length;
   $("stB").textContent="৳"+usrs.reduce(function(s,u){return s+Number(u.balance||0);},0);
   [["bO",pO.length],["bD",pD.length],["bR",pU.length]].forEach(function(x){$(x[0]).textContent=x[1];$(x[0]).classList.toggle("hide",x[1]===0);});
 
-  $("aQO").innerHTML=pO.length?pO.slice(0,5).map(function(o){return oHtml(o,1);}).join(""):'<p class="meta">কোনো পেন্ডিং অর্ডার নেই।</p>';
+  var topH="";
+  if("Notification" in window&&Notification.permission==="default"){
+    topH+='<button class="btn bbl bsm" style="width:100%;margin-bottom:10px" onclick="askNotif()">🔔 ফোনের নোটিফিকেশন ও সাউন্ড চালু করুন</button>';
+  }
+  if(totP>0){
+    topH+='<div style="background:rgba(239,68,68,.18);border:1px solid var(--r);color:#fecaca;padding:10px;border-radius:11px;font-size:13px;font-weight:700;margin-bottom:10px">🔔 নতুন রিকোয়েস্ট এসেছে! ('+pU.length+' অ্যাকাউন্ট, '+pD.length+' ডিপোজিট, '+pO.length+' অর্ডার)</div>';
+  }
+  topH+=pU.map(function(u){return'<div class="item" style="border-color:var(--y)"><div class="row"><strong>👤 নতুন: '+esc(u.name)+'</strong><span class="bdg b-pending">APPROVE বাকি</span></div><div class="meta">Gmail: '+esc(u.email)+(u.phone?' | '+esc(u.phone):'')+'</div><div class="acts"><button class="btn bg bsm" onclick="appRes(\''+esc(u.key)+'\')">✓ Approve করুন</button><button class="btn brr bsm" onclick="delRes(\''+esc(u.key)+'\')">✕ বাতিল</button></div></div>';}).join("");
+  topH+=pD.map(depHtml).join("");
+  topH+=pO.slice(0,8).map(function(o){return oHtml(o,1);}).join("");
+  $("aQO").innerHTML=topH||'<p class="meta">এখন কোনো নতুন রিকোয়েস্ট বা পেন্ডিং অর্ডার নেই।</p>';
+
   var fl=flt==="all"?ords:ords.filter(function(o){return o.status===flt;});
   $("aOL").innerHTML=fl.length?fl.map(function(o){return oHtml(o,1);}).join(""):'<div class="card"><p class="meta">অর্ডার নেই।</p></div>';
-  $("aDL").innerHTML=deps.length?deps.map(function(d){return'<div class="item"><div class="row"><strong>৳'+d.amount+' ('+esc(d.method)+')</strong><span class="bdg b-'+d.status+'">'+d.status.toUpperCase()+'</span></div><div class="meta">'+esc(d.resellerName)+' | TrxID: <strong style="color:#fff">'+esc(d.trxId)+'</strong><br>'+fTime(d.createdAt)+'</div>'+(d.status==="pending"?'<div class="acts"><button class="btn bg bsm" onclick="depSt(\''+d.id+'\',\'approved\')">✓ Approve</button><button class="btn brr bsm" onclick="depSt(\''+d.id+'\',\'rejected\')">✕ Reject</button></div>':'')+'</div>';}).join(""):'<p class="meta">রিকোয়েস্ট নেই।</p>';
+  $("aDL").innerHTML=deps.length?deps.map(depHtml).join(""):'<p class="meta">রিকোয়েস্ট নেই।</p>';
 
-  $("aRL").innerHTML=usrs.length?usrs.map(function(u){return'<div class="item"><div class="row"><strong>'+esc(u.name)+'</strong><span class="bdg b-'+(u.status||"active")+'">'+(u.status||"active").toUpperCase()+'</span></div><div class="meta">Gmail: <strong style="color:#fff">'+esc(u.email)+'</strong><br>ব্যালেন্স: <strong style="color:var(--p)">৳'+u.balance+'</strong> | পাস: <code>'+esc(u.password)+'</code></div><div class="acts">'+(u.status==="pending"?'<button class="btn bg bsm" onclick="appRes(\''+esc(u.key)+'\')">✓ Approve</button>':'<button class="btn bg bsm" onclick="balM(\''+esc(u.key)+'\',\'add\')">+ টাকা</button><button class="btn bgh bsm" onclick="balM(\''+esc(u.key)+'\',\'sub\')">- টাকা</button><button class="btn bbl bsm" onclick="togRes(\''+esc(u.key)+'\')">'+(u.status==="blocked"?"Unblock":"Block")+'</button>')+'<button class="btn brr bsm" onclick="delRes(\''+esc(u.key)+'\')">Delete</button></div></div>';}).join(""):'<p class="meta">রিসেলার নেই।</p>';
-
-  $("aPL").innerHTML=pkgs.map(function(p){return'<div class="item row"><div><strong>💎 '+esc(p.name)+'</strong><div class="meta">৳'+p.price+'</div></div><button class="btn brr bsm" onclick="delPkg(\''+p.id+'\')">মুছুন</button></div>';}).join("");
-
-  var ae=document.activeElement?document.activeElement.id:"";
-  if(ae!=="sName")$("sName").value=st.settings.siteName||"";
-  if(ae!=="sRate")$("sRate").value=st.settings.unitPrice||1;
-  if(ae!=="sPay")$("sPay").value=st.settings.payInfo||"";
-  if(ae!=="sMail")$("sMail").value=st.settings.adminEmail||"";
-}
-
-function renderRes(){
-  var u=st.users[sess.k];$("rGr").textContent=u.name;$("rEm").textContent=u.email;$("rBal").textContent="৳"+u.balance;
-  $("rPay").textContent=st.settings.payInfo||"অ্যাডমিনের সাথে যোগাযোগ করুন";calcCost();
-  var pkgs=Object.values(st.packages||{}).sort(function(a,b){return a.price-b.price;});
-  if(!selP&&pkgs.length)selP=pkgs[0].id;
-  $("rPkg").innerHTML=pkgs.map(function(p){return'<div class="pkg '+(selP===p.id?"on":"")+'" onclick="selPkg(\''+p.id+'\')"><div style="font-size:14px;font-weight:800;color:#38bdf8">💎 '+p.diamonds+'</div><div style="font-size:11px;color:var(--m)">'+esc(p.name)+'</div><div style="font-size:14px;font-weight:800">৳'+p.price+'</div></div>';}).join("");
-  var mo=Object.values(st.orders||{}).filter(function(o){return o.resellerKey===u.key;}).sort(function(a,b){return b.createdAt-a.createdAt;});
-  $("rOL").innerHTML=mo.length?mo.map(function(o){return oHtml(o,0);}).join(""):'<p class="meta">অর্ডার নেই।</p>';
-  var md=Object.values(st.deposits||{}).filter(function(d){return d.resellerKey===u.key;}).sort(function(a,b){return b.createdAt-a.createdAt;});
-  $("rDL").innerHTML=md.length?md.map(function(d){return'<div class="item"><div class="row"><strong>৳'+d.amount+' ('+esc(d.method)+')</strong><span class="bdg b-'+d.status+'">'+d.status.toUpperCase()+'</span></div><div class="meta">TrxID: '+esc(d.trxId)+' | '+fTime(d.createdAt)+'</div></div>';}).join(""):'<p class="meta">রিকোয়েস্ট নেই।</p>';
-}
-
-loadState();
-setInterval(function(){
-  if(!sess)return;
-  var tg=document.activeElement?document.activeElement.tagName:"";
-  if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;
-  loadState(true);
-},5000);
+  $("aRL").innerHTML=usrs.length?usrs.map(function(u){return'<div class="item"><div class="row"><strong>'+esc(u.name)+'</strong><span class="bdg b-'+(u.status||"active")+'">'+(u.status||"active").toUpperCase()+'</span></div><div class="meta">Gmail: <strong style="color:#fff">'+esc(u.email)+'</strong><br>ব্যালেন্স: <strong style="color:var(--p)">৳'+u.balance+'</strong> | পাস: <code>'+esc(u.password)+'</code></div><div class="acts">'+(u.status==="pending"?'<button class="btn bg bsm" onclick="appRes(\''+esc(u.key)+'\')">✓ Approve</button>':'<button class="btn bg bsm" onclick="balM(\''+esc(u.key)+'\',\'add\')">+ টাকা</button><button class="btn bgh bsm" onclick="balM(\''+esc(u.key)+'\',\'sub\')">- টাকা</button><button class="btn bbl bsm" onclick="togRes(\''+esc(u.
