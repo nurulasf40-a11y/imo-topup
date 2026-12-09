@@ -1,130 +1,279 @@
 var FB="https://imo-topup-94f1b-default-rtdb.asia-southeast1.firebasedatabase.app";
-var SK="imo_sys_v6";
+var SK="dp_sys_v1";
 var st={
-  settings:{siteName:"IMO Top-Up",adminPass:"admin123",adminEmail:"",unitPrice:1,payInfo:"bKash/Nagad: 01700-000000"},
-  users:{reseller1_gmail_com:{key:"reseller1_gmail_com",name:"Demo Reseller",email:"reseller1@gmail.com",phone:"",password:"123456",balance:1000,status:"active",createdAt:Date.now()}},
-  packages:{p1:{id:"p1",name:"10 Top-Up",diamonds:10,price:10},p2:{id:"p2",name:"50 Top-Up",diamonds:50,price:50},p3:{id:"p3",name:"100 Top-Up",diamonds:100,price:100},p4:{id:"p4",name:"500 Top-Up",diamonds:500,price:500},p5:{id:"p5",name:"1000 Top-Up",diamonds:1000,price:1000},p6:{id:"p6",name:"5000 Top-Up",diamonds:5000,price:5000},p7:{id:"p7",name:"10000 Top-Up",diamonds:10000,price:10000}},
-  orders:{},deposits:{}
+  settings:{siteName:"Diamond Portal",adminPass:"admin123",adminEmail:"",unitPrice:2.23,bkash:"bKash Personal: 01700-000000",nagad:"Nagad Personal: 01700-000000",rocket:"Rocket: 01700-000000",bank:"Bank: Contact Owner"},
+  users:{},orders:{},deposits:{}
 };
-var sess=null;try{sess=JSON.parse(localStorage.getItem("imo_s6")||"null");}catch(e){}
-var selP=null,mode="c",flt="all",lastP=null;
+var sess=null;try{sess=JSON.parse(localStorage.getItem("dp_s1")||"null");}catch(e){}
+var curResPg="dash",ordStep=10,showMore=false,payMode="now",shotData="",flt="all",lastP=null;
+var AMTS=[10,50,100,200,500,1000,2000,5000],EAMTS=[10000,15000,20000,30000,40000];
+
 function $(i){return document.getElementById(i);}
 function sKey(v){return String(v||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"_");}
 function esc(s){return String(s===undefined||s===null?"":s).replace(/[&<>"']/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];});}
-function fTime(t){return new Date(t).toLocaleString("bn-BD",{dateStyle:"short",timeStyle:"short"});}
+function fNum(n){return Number(n||0).toLocaleString("en-US");}
+function fTime(t){return new Date(t).toLocaleString("en-GB",{dateStyle:"short",timeStyle:"short"});}
 function toast(m,e){var x=$("tst");x.textContent=m;x.className="toast "+(e?"err":"ok");clearTimeout(x._t);x._t=setTimeout(function(){x.classList.add("hide");},3000);}
 function openM(h){$("mCnt").innerHTML=h;$("mBg").classList.remove("hide");}
 function closeM(){$("mBg").classList.add("hide");}
-function beep(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.setValueAtTime(880,c.currentTime);o.frequency.setValueAtTime(1174,c.currentTime+.12);g.gain.setValueAtTime(.25,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.35);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.36);}catch(e){}}
-function askNotif(){if(!("Notification"in window))return toast("সাপোর্ট নেই",1);Notification.requestPermission().then(function(p){if(p==="granted"){toast("চালু হয়েছে!");beep();renderAll();}else toast("অনুমতি দেয়নি",1);});}
-function fireAlert(n){beep();try{if(navigator.vibrate)navigator.vibrate([250,100,250]);}catch(e){}toast("🔔 নতুন রিকোয়েস্ট! ("+n+"টি)");try{if("Notification"in window&&Notification.permission==="granted")new Notification("IMO Top-Up!",{body:n+"টি নতুন রিকোয়েস্ট এসেছে।"});}catch(e){}}
-function fastFetch(u,o){return new Promise(function(res,rej){var d=0,tm=setTimeout(function(){if(!d){d=1;rej(new Error());}},4000);fetch(u,o).then(function(r){if(!d){d=1;clearTimeout(tm);res(r);}}).catch(function(e){if(!d){d=1;clearTimeout(tm);rej(e);}});});}
-function swAuth(t){$("tL").classList.toggle("on",t==="l");$("tS").classList.toggle("on",t==="s");$("fL").classList.toggle("hide",t!=="l");$("fS").classList.toggle("hide",t!=="s");}
-function setMode(m){mode=m;$("mC").classList.toggle("on",m==="c");$("mP").classList.toggle("on",m==="p");$("bCust").classList.toggle("hide",m!=="c");$("bPkg").classList.toggle("hide",m!=="p");}
-function qAmt(v){$("cAmt").value=v;calcCost();}
-function addAmt(s){var e=$("cAmt"),v=(Number(e.value)||0)+s;if(v>10000){v=10000;toast("সর্বোচ্চ ১০,০০০",1);}if(v<10)v=10;e.value=v;calcCost();}
-function dblAmt(){var e=$("cAmt"),v=(Number(e.value)||10)*2;if(v>10000){v=10000;toast("সর্বোচ্চ ১০,০০০");}e.value=v;calcCost();}
-function calcCost(){var a=Number($("cAmt").value||0),r=Number(st.settings.unitPrice||1);$("cCost").textContent="৳"+(a>0?Math.round(a*r*100)/100:0);document.querySelectorAll("#qGrid .qb").forEach(function(b){b.classList.toggle("on",Number(b.textContent.replace(/,/g,""))===a);});}
+function togDrw(o){$("drwBg").classList.toggle("hide",!o);$("drw").classList.toggle("hide",!o);}
+function beep(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(880,c.currentTime);o.frequency.setValueAtTime(1174,c.currentTime+.12);g.gain.setValueAtTime(.25,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.35);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.36);}catch(e){}}
+function askNotif(){if(!("Notification"in window))return toast("Not supported",1);Notification.requestPermission().then(function(p){if(p==="granted"){toast("Notifications enabled!");beep();renderAll();}else toast("Permission denied",1);});}
+function fireAlert(n){beep();try{if(navigator.vibrate)navigator.vibrate([250,100,250]);}catch(e){}toast("🔔 New request received! ("+n+")");try{if("Notification"in window&&Notification.permission==="granted")new Notification("Diamond Portal",{body:n+" pending request(s) waiting."});}catch(e){}}
+function fastFetch(u,o){return new Promise(function(res,rej){var d=0,tm=setTimeout(function(){if(!d){d=1;rej(new Error());}},4500);fetch(u,o).then(function(r){if(!d){d=1;clearTimeout(tm);res(r);}}).catch(function(e){if(!d){d=1;clearTimeout(tm);rej(e);}});});}
+
 async function loadState(s){
   var sv=localStorage.getItem(SK);if(sv){try{st=JSON.parse(sv);}catch(e){}}
   try{
-    var r=await fastFetch(FB+"/imoTopupData.json",{});if(!r.ok)throw 1;var d=await r.json();
-    if(d&&d.settings){st={settings:Object.assign({unitPrice:1},d.settings),users:d.users||{},packages:d.packages||st.packages,orders:d.orders||{},deposits:d.deposits||{}};localStorage.setItem(SK,JSON.stringify(st));}
-    else await fastFetch(FB+"/imoTopupData.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(st)});
+    var r=await fastFetch(FB+"/dpData.json",{});if(!r.ok)throw 1;var d=await r.json();
+    if(d&&d.settings){st={settings:Object.assign({unitPrice:2.23},d.settings),users:d.users||{},orders:d.orders||{},deposits:d.deposits||{}};localStorage.setItem(SK,JSON.stringify(st));}
+    else await fastFetch(FB+"/dpData.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(st)});
     $("sBdg").textContent="Cloud Live";$("sBdg").classList.add("ok");
-  }catch(e){$("sBdg").textContent="Offline Mode";$("sBdg").classList.remove("ok");if(!s)toast("ইন্টারনেট দেখুন",1);}
+  }catch(e){$("sBdg").textContent="Offline";$("sBdg").classList.remove("ok");if(!s)toast("Check internet connection",1);}
   renderAll();
 }
-async function saveP(p,v,m){localStorage.setItem(SK,JSON.stringify(st));try{var r=await fastFetch(FB+"/imoTopupData/"+p+".json",{method:m||"PUT",headers:{"Content-Type":"application/json"},body:m==="DELETE"?undefined:JSON.stringify(v)});if(!r.ok)toast("ক্লাউডে সেভ হয়নি",1);}catch(e){toast("নেট স্লো",1);}}
+async function saveP(p,v,m){localStorage.setItem(SK,JSON.stringify(st));try{var r=await fastFetch(FB+"/dpData/"+p+".json",{method:m||"PUT",headers:{"Content-Type":"application/json"},body:m==="DELETE"?undefined:JSON.stringify(v)});if(!r.ok)toast("Cloud save failed",1);}catch(e){toast("Slow network",1);}}
+
 async function doLogin(){
-  var raw=$("lu").value.trim().toLowerCase(),p=$("lp").value;if(!raw||!p)return toast("Gmail ও পাসওয়ার্ড দিন",1);
+  var raw=$("lu").value.trim().toLowerCase(),p=$("lp").value;if(!raw||!p)return toast("Enter Email and Password",1);
   $("bL").disabled=true;await loadState(1);$("bL").disabled=false;
   var ae=(st.settings.adminEmail||"").trim().toLowerCase();
-  if(raw==="admin"||(ae&&raw===ae)){if(p!==st.settings.adminPass)return toast("পাসওয়ার্ড ভুল!",1);sess={role:"admin",k:"admin"};lastP=null;}
-  else{var k=sKey(raw),u=st.users[k]||Object.values(st.users).find(function(x){return(x.email||"").toLowerCase()===raw;});if(!u||u.password!==p)return toast("ভুল তথ্য!",1);if(u.status==="pending")return toast("Approve বাকি",1);if(u.status==="blocked")return toast("ব্লক করা হয়েছে",1);sess={role:"res",k:u.key||k};}
-  localStorage.setItem("imo_s6",JSON.stringify(sess));toast("লগইন সফল!");renderAll();
+  if(raw==="admin"||(ae&&raw===ae)){if(p!==st.settings.adminPass)return toast("Wrong admin password!",1);sess={role:"admin",k:"admin"};lastP=null;}
+  else{
+    var k=sKey(raw),u=st.users[k]||Object.values(st.users).find(function(x){return(x.email||"").toLowerCase()===raw;});
+    if(!u||u.password!==p)return toast("Invalid email or password!",1);
+    if(u.status==="blocked")return toast("Account blocked by admin!",1);
+    sess={role:"res",k:u.key||k};curResPg="dash";
+  }
+  localStorage.setItem("dp_s1",JSON.stringify(sess));toast("Login successful!");renderAll();
 }
-async function doSignup(){
-  var n=$("rn").value.trim(),e=$("re").value.trim().toLowerCase(),ph=$("rph").value.trim(),p=$("rp").value.trim();
-  if(!n||e.indexOf("@")<1||e.indexOf(".")<1)return toast("সঠিক নাম ও Gmail দিন",1);if(p.length<4)return toast("৪+ সংখ্যার পাসওয়ার্ড দিন",1);
-  var k=sKey(e);if(k==="admin")return toast("এই নাম নেওয়া যাবে না",1);
-  $("bS").disabled=true;await loadState(1);if(st.users[k]){$("bS").disabled=false;return toast("আগেই আছে!",1);}
-  st.users[k]={key:k,name:n,email:e,phone:ph,password:p,balance:0,status:"pending",createdAt:Date.now()};
-  await saveP("users/"+k,st.users[k]);$("bS").disabled=false;$("rn").value="";$("re").value="";$("rph").value="";$("rp").value="";
-  swAuth("l");toast("অ্যাকাউন্ট তৈরি! অ্যাডমিন Approve করলে ঢুকতে পারবেন।");
+function logout(){sess=null;lastP=null;togDrw(0);localStorage.removeItem("dp_s1");document.title="Diamond Portal";renderAll();}
+
+function renderDrw(){
+  var items=[["dash","◔","Dashboard"],["prof","👤","Profile"],["req","📥","All Requests"],["trans","↑","All Transfers"],["hist","🕒","History"],["due","💳","Due"],["rew","🎁","Rewards"],["div"],["sales","📊","Sales"]];
+  $("drwNav").innerHTML=items.map(function(x){
+    if(x[0]==="div")return'<hr style="border:none;border-top:1px solid var(--b);margin:8px 0"/>';
+    return'<button class="drw-item '+(curResPg===x[0]?"on":"")+'" onclick="goRes(\''+x[0]+'\')"><span>'+x[1]+'</span><span>'+x[2]+'</span></button>';
+  }).join("")+'<button class="drw-item" onclick="logout()"><span>ⓘ</span><span>Logout</span></button>';
 }
-function logout(){sess=null;lastP=null;localStorage.removeItem("imo_s6");document.title="IMO Top-Up";renderAll();}
+function goRes(pg){
+  curResPg=pg;togDrw(0);
+  var titles={dash:"Dashboard",order:"New order",add:"Add balance",hist:"History",trans:"All Transfers",req:"All Requests",uhist:"User History",due:"Due",rew:"Rewards",sales:"Sales",prof:"Profile"};
+  $("hTitle").textContent=titles[pg]||"Dashboard";
+  ["pgDash","pgOrder","pgAdd","pgList","pgProf"].forEach(function(id){$(id).classList.add("hide");});
+  if(pg==="dash")$("pgDash").classList.remove("hide");
+  else if(pg==="order"){$("pgOrder").classList.remove("hide");renderOrdPg();}
+  else if(pg==="add"){$("pgAdd").classList.remove("hide");renderAddPg();}
+  else if(pg==="prof"){$("pgProf").classList.remove("hide");renderProf();}
+  else{$("pgList").classList.remove("hide");$("srchInp").value="";renderList();}
+  renderDrw();
+}
+
+function renderOrdPg(){
+  var u=st.users[sess.k],cur=Number($("oAmt").value||10);
+  $("amtGrid").innerHTML=AMTS.map(function(v){return'<div class="amt-box '+(cur===v?"on":"")+'" onclick="pickAmt('+v+')"><div>💎</div><div class="amt-num">'+fNum(v)+'</div><div class="amt-sub">Price 💎 '+fNum(v)+'</div></div>';}).join("");
+  $("moreAmts").innerHTML=EAMTS.map(function(v){return'<div class="amt-box '+(cur===v?"on":"")+'" onclick="pickAmt('+v+')"><div>💎</div><div class="amt-num">'+fNum(v)+'</div><div class="amt-sub">Price 💎 '+fNum(v)+'</div></div>';}).join("");
+  $("oPrice").textContent=fNum(cur);$("oBal").textContent=fNum(u.balance);
+}
+function pickAmt(v){ordStep=v;$("oAmt").value=v;renderOrdPg();}
+function onTypeAmt(){ordStep=10;var v=Number($("oAmt").value||0);$("oPrice").textContent=fNum(v>0?v:0);renderOrdPg();}
+function stepOrd(d){var v=Number($("oAmt").value||0)+(d*(ordStep||10));if(v<10)v=10;if(v>40000)v=40000;$("oAmt").value=v;renderOrdPg();}
+function togMore(){showMore=!showMore;$("moreAmts").classList.toggle("hide",!showMore);$("btnMore").textContent=showMore?"Less ⌃":"More ⌄";}
+
+async function submitOrd(){
+  var imo=$("oImo").value.trim(),amt=Number($("oAmt").value);
+  if(!imo)return toast("Enter imo ID or phone number",1);
+  if(!amt||amt<10||amt>40000||Math.floor(amt)!==amt)return toast("Amount must be 10 to 40,000",1);
+  $("bConfOrd").disabled=true;await loadState(1);
+  var u=st.users[sess.k];if(!u||u.status==="blocked"){$("bConfOrd").disabled=false;return toast("Account blocked",1);}
+  if(Number(u.balance)<amt){$("bConfOrd").disabled=false;return toast("Insufficient Diamond Balance!",1);}
+  u.balance=Number(u.balance)-amt;
+  var id="ord_"+Date.now()+"_"+Math.floor(Math.random()*999);
+  var obj={id:id,resellerKey:u.key,resellerEmail:u.email,resellerName:u.name,diamonds:amt,imoTarget:imo,status:"pending",createdAt:Date.now()};
+  st.orders[id]=obj;await saveP("users/"+u.key,u);await saveP("orders/"+id,obj);
+  $("oImo").value="";$("bConfOrd").disabled=false;toast("Order submitted!");goRes("uhist");
+}
+
+function setPayMode(m){
+  payMode=m;$("btnPayNow").classList.toggle("on",m==="now");$("btnPayDue").classList.toggle("on",m==="due");
+  $("payNowBox").classList.toggle("hide",m!=="now");$("payRefBox").classList.toggle("hide",m!=="now");$("dueNoteBox").classList.toggle("hide",m!=="due");
+}
+function updPayInfo(){
+  var m=$("pMeth").value,mp={bKash:st.settings.bkash,Nagad:st.settings.nagad,Rocket:st.settings.rocket,Bank:st.settings.bank};
+  $("pInfoBox").textContent=m?(m+": "+(mp[m]||"Contact owner")):"Payment Method: not chosen yet";
+}
+function calcAdd(){
+  var a=Number($("addAmt").value||0),r=Number(st.settings.unitPrice||2.23),tot=Math.round(a*r*100)/100;
+  $("addRateTxt").textContent=r;$("addTotal").textContent="Total to pay: "+fNum(tot)+" BDT";
+}
+function readShot(inp){
+  var f=inp.files&&inp.files[0];if(!f){shotData="";return;}
+  var rd=new FileReader();
+  rd.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var cv=document.createElement("canvas"),w=Math.min(500,img.width),h=Math.round(img.height*(w/img.width));
+      cv.width=w;cv.height=h;cv.getContext("2d").drawImage(img,0,0,w,h);
+      shotData=cv.toDataURL("image/jpeg",0.55);toast("Screenshot attached!");
+    };img.src=e.target.result;
+  };rd.readAsDataURL(f);
+}
+function renderAddPg(){
+  var u=st.users[sess.k],rem=Math.max(0,Number(u.dueLimit||0)-Number(u.dueOwed||0));
+  $("dueInfo").textContent="You owe "+fNum(u.dueOwed||0)+" BDT now. You can still take up to "+fNum(rem)+" BDT on Due (bank price).";
+  updPayInfo();calcAdd();
+}
+async function submitAdd(){
+  var amt=Number($("addAmt").value);if(!amt||amt<10)return toast("Minimum 10 diamonds",1);
+  var r=Number(st.settings.unitPrice||2.23),bdt=Math.round(amt*r*100)/100;
+  var u=st.users[sess.k],m=$("pMeth").value,ref=$("pRef").value.trim(),note=$("addNote").value.trim();
+  if(payMode==="now"){if(!m||!ref)return toast("Choose method and enter TrxID",1);}
+  else{
+    var rem=Math.max(0,Number(u.dueLimit||0)-Number(u.dueOwed||0));
+    if(bdt>rem)return toast("Exceeds your Due limit ("+fNum(rem)+" BDT left)!",1);
+  }
+  $("bConfAdd").disabled=true;
+  var id="dep_"+Date.now();
+  st.deposits[id]={id:id,resellerKey:u.key,resellerEmail:u.email,resellerName:u.name,mode:payMode,method:payMode==="due"?"Due":m,ref:payMode==="due"?(note||"Due"):ref,shot:payMode==="now"?shotData:"",diamonds:amt,bdt:bdt,status:"pending",createdAt:Date.now()};
+  await saveP("deposits/"+id,st.deposits[id]);
+  $("pRef").value="";$("pImg").value="";$("addNote").value="";shotData="";$("bConfAdd").disabled=false;
+  toast("Request sent to owner!");goRes("req");
+}
+
+function viewItem(type,id){
+  var o=type==="o"?st.orders[id]:st.deposits[id];if(!o)return;
+  var h='<div class="ct">'+(type==="o"?"Order Details":"Transfer / Request Details")+'</div>';
+  if(type==="o"){h+='<p class="meta">IMO ID: <strong>'+esc(o.imoTarget)+'</strong><br>Diamonds: <strong>💎 '+fNum(o.diamonds)+'</strong><br>Status: <strong>'+o.status.toUpperCase()+'</strong><br>Time: '+fTime(o.createdAt)+'</p>';}
+  else{h+='<p class="meta">Diamonds: <strong>💎 '+fNum(o.diamonds)+'</strong><br>Total BDT: <strong>'+fNum(o.bdt)+' BDT</strong><br>Method: <strong>'+esc(o.method)+'</strong><br>Ref/Note: <strong>'+esc(o.ref)+'</strong><br>Status: <strong>'+o.status.toUpperCase()+'</strong><br>Time: '+fTime(o.createdAt)+'</p>'+(o.shot?'<img src="'+o.shot+'" style="width:100%;border-radius:10px;margin-top:10px"/>':'');}
+  openM(h+'<button class="btn bgh" style="margin-top:12px" onclick="closeM()">Close</button>');
+}
+
+function renderList(){
+  var u=st.users[sess.k],q=($("srchInp").value||"").trim().toLowerCase();
+  var myO=Object.values(st.orders||{}).filter(function(o){return o.resellerKey===u.key;}).sort(function(a,b){return b.createdAt-a.createdAt;});
+  var myD=Object.values(st.deposits||{}).filter(function(d){return d.resellerKey===u.key;}).sort(function(a,b){return b.createdAt-a.createdAt;});
+  var pg=curResPg,h="";
+  $("srchRow").classList.toggle("hide",pg==="rew"||pg==="sales");
+  if(pg==="uhist"){
+    var fl=myO.filter(function(o){return!q||o.imoTarget.toLowerCase().indexOf(q)>-1;});
+    h=fl.map(function(o){return'<div class="item row"><div><strong>'+esc(o.imoTarget)+'</strong><div class="meta">💎 '+fNum(o.diamonds)+' • '+fTime(o.createdAt)+'</div></div><div style="text-align:right"><span class="bdg b-'+o.status+'">'+o.status.toUpperCase()+'</span><br><button class="btn bgh bsm" style="margin-top:5px" onclick="viewItem(\'o\',\''+o.id+'\')">View</button></div></div>';}).join("");
+  }else if(pg==="hist"||pg==="trans"||pg==="req"||pg==="due"){
+    var arr=pg==="req"?myD:(pg==="due"?myD.filter(function(d){return d.mode==="due";}):myD.filter(function(d){return d.status==="approved";}));
+    if(pg==="due")h+='<div class="item"><strong>Current Due: '+fNum(u.dueOwed||0)+' BDT</strong><div class="meta">Due Limit: '+fNum(u.dueLimit||0)+' BDT</div></div>';
+    arr=arr.filter(function(d){return!q||(d.ref||"").toLowerCase().indexOf(q)>-1||(d.method||"").toLowerCase().indexOf(q)>-1;});
+    h+=arr.map(function(d){return'<div class="item row"><div><strong>💎 '+fNum(d.diamonds)+' ('+fNum(d.bdt)+' BDT)</strong><div class="meta">'+esc(d.method)+' • '+esc(d.ref)+'<br>'+fTime(d.createdAt)+'</div></div><div style="text-align:right"><span class="bdg b-'+d.status+'">'+d.status.toUpperCase()+'</span><br><button class="btn bgh bsm" style="margin-top:5px" onclick="viewItem(\'d\',\''+d.id+'\')">View</button></div></div>';}).join("");
+  }else if(pg==="sales"||pg==="rew"){
+    var td=new Date().toDateString(),tS=0,allS=0;
+    myO.forEach(function(o){if(o.status!=="rejected"){allS+=Number(o.diamonds);if(new Date(o.createdAt).toDateString()===td)tS+=Number(o.diamonds);}});
+    h='<div class="item"><strong>Today Sales: 💎 '+fNum(tS)+'</strong><div class="meta">Total Sales: 💎 '+fNum(allS)+'<br>Total Orders: '+myO.length+'<br>Reward Points: '+Math.floor(allS/10)+' pts</div></div>';
+  }
+  $("listBody").innerHTML=h||'<p class="meta">No records found.</p>';
+}
+function renderProf(){
+  var u=st.users[sess.k];
+  $("profBody").innerHTML='<div class="item"><strong>'+esc(u.name)+'</strong><div class="meta">Email: '+esc(u.email)+'<br>Role: SELLER<br>Balance: 💎 '+fNum(u.balance)+'<br>Due Owed: '+fNum(u.dueOwed||0)+' BDT (Limit: '+fNum(u.dueLimit||0)+' BDT)</div></div>';
+}
+async function chgMyPass(){
+  var p=$("newPPass").value.trim();if(p.length<4)return toast("Min 4 chars",1);
+  st.users[sess.k].password=p;await saveP("users/"+sess.k,st.users[sess.k]);$("newPPass").value="";toast("Password updated!");
+}
+
 function admTab(t){["Dash","Ord","Dep","Res","Set"].forEach(function(x){$("a"+x).classList.toggle("hide",x.toLowerCase()!==t);});document.querySelectorAll("#nAdm .nb").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-t")===t);});}
-function resTab(t){$("rTop").classList.toggle("hide",t!=="top");$("rOrd").classList.toggle("hide",t!=="ord");$("rBalView").classList.toggle("hide",t!=="bal");document.querySelectorAll("#nRes .nb").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-t")===t);});}
 function setFlt(f,b){flt=f;document.querySelectorAll("#aChp .chip").forEach(function(c){c.classList.remove("on");});if(b)b.classList.add("on");renderAdm();}
-async function ordSt(id,s){await loadState(1);var o=st.orders[id];if(!o||o.status!=="pending")return;o.status=s;if(s==="rejected"&&st.users[o.resellerKey]){st.users[o.resellerKey].balance=Math.round((Number(st.users[o.resellerKey].balance||0)+Number(o.price))*100)/100;await saveP("users/"+o.resellerKey,st.users[o.resellerKey]);}await saveP("orders/"+id,o);toast(s==="completed"?"কমপ্লিট!":"বাতিল ও রিফান্ড");renderAll();}
-async function depSt(id,s){await loadState(1);var d=st.deposits[id];if(!d||d.status!=="pending")return;d.status=s;if(s==="approved"&&st.users[d.resellerKey]){st.users[d.resellerKey].balance=Math.round((Number(st.users[d.resellerKey].balance||0)+Number(d.amount))*100)/100;await saveP("users/"+d.resellerKey,st.users[d.resellerKey]);}await saveP("deposits/"+id,d);toast(s==="approved"?"ব্যালেন্স যোগ হয়েছে!":"বাতিল হয়েছে");renderAll();}
-async function delOrd(id){delete st.orders[id];await saveP("orders/"+id,null,"DELETE");toast("মুছে ফেলা হয়েছে");renderAll();}
-async function delDep(id){delete st.deposits[id];await saveP("deposits/"+id,null,"DELETE");toast("মুছে ফেলা হয়েছে");renderAll();}
-function askClr(t){openM('<div class="ct">🗑️ পুরনো ডাটা মুছুন</div><p class="meta" style="margin-bottom:14px">Pending গুলো রেখে সব পুরনো ডাটা মুছবেন?</p><div style="display:flex;gap:8px"><button class="btn brr" onclick="runClr(\''+t+'\')">হ্যাঁ, মুছুন</button><button class="btn bgh" onclick="closeM()">না</button></div>');}
-async function runClr(t){closeM();await loadState(1);var src=t==="o"?st.orders:st.deposits,kept={},cnt=0;Object.keys(src||{}).forEach(function(k){if(src[k].status==="pending")kept[k]=src[k];else cnt++;});if(!cnt)return toast("পুরনো ডাটা নেই",1);if(t==="o"){st.orders=kept;await saveP("orders",st.orders);}else{st.deposits=kept;await saveP("deposits",st.deposits);}toast(cnt+"টি মুছে ফেলা হয়েছে!");renderAll();}
-async function createRes(){var n=$("nrN").value.trim(),e=$("nrE").value.trim().toLowerCase(),p=$("nrP").value.trim(),b=Number($("nrB").value||0),k=sKey(e);if(!n||!k||p.length<4)return toast("সঠিক তথ্য দিন",1);if(k==="admin"||st.users[k])return toast("আগেই আছে",1);st.users[k]={key:k,name:n,email:e,phone:"",password:p,balance:b,status:"active",createdAt:Date.now()};await saveP("users/"+k,st.users[k]);$("nrN").value="";$("nrE").value="";$("nrP").value="";$("nrB").value="0";toast("তৈরি হয়েছে!");renderAll();}
-async function appRes(k){await loadState(1);if(!st.users[k])return;st.users[k].status="active";await saveP("users/"+k,st.users[k]);toast("Approve হয়েছে!");renderAll();}
-function balM(k,m){var u=st.users[k];if(!u)return;openM('<div class="ct">'+(m==="add"?"➕ যোগ":"➖ কাটা")+'</div><p class="meta" style="margin-bottom:10px">'+esc(u.name)+' (৳'+u.balance+')</p><input id="mBA" type="number" placeholder="পরিমাণ"/><div style="display:flex;gap:8px"><button class="btn bp" onclick="applyBal(\''+esc(k)+'\',\''+m+'\')">নিশ্চিত</button><button class="btn bgh" onclick="closeM()">বাতিল</button></div>');}
-async function applyBal(k,m){var a=Number($("mBA").value);if(!a||a<=0)return toast("সঠিক সংখ্যা দিন",1);await loadState(1);var u=st.users[k];if(!u)return closeM();if(m==="sub"&&u.balance<a)return toast("ব্যালেন্স কম!",1);u.balance=m==="add"?Number(u.balance)+a:Number(u.balance)-a;await saveP("users/"+k,u);closeM();toast("আপডেট হয়েছে!");renderAll();}
-async function togRes(k){var u=st.users[k];if(!u)return;u.status=u.status==="blocked"?"active":"blocked";await saveP("users/"+k,u);toast("আপডেট হয়েছে");renderAll();}
-async function delRes(k){delete st.users[k];await saveP("users/"+k,null,"DELETE");toast("ডিলিট হয়েছে");renderAll();}
-async function addPkg(){var d=Number($("npD").value),p=Number($("npP").value),n=$("npN").value.trim()||(d+" Top-Up");if(!d||!p)return toast("পরিমাণ ও মূল্য দিন",1);var id="pkg_"+Date.now();st.packages[id]={id:id,name:n,diamonds:d,price:p};await saveP("packages/"+id,st.packages[id]);$("npD").value="";$("npP").value="";$("npN").value="";toast("যোগ হয়েছে!");renderAll();}
-async function delPkg(id){delete st.packages[id];await saveP("packages/"+id,null,"DELETE");toast("মুছে ফেলা হয়েছে");renderAll();}
-async function saveSet(){st.settings.siteName=$("sName").value.trim()||"IMO Top-Up";var up=Number($("sRate").value||1);st.settings.unitPrice=up>0?up:1;st.settings.payInfo=$("sPay").value.trim();st.settings.adminEmail=$("sMail").value.trim().toLowerCase();var np=$("sPass").value.trim();if(np)st.settings.adminPass=np;await saveP("settings",st.settings);$("sPass").value="";toast("সেভ হয়েছে!");renderAll();}
-function selPkg(id){selP=id;renderRes();}
-async function doOrder(){
-  var t=$("oTgt").value.trim(),n=$("oNote").value.trim();if(!t)return toast("IMO ID বা নম্বর দিন",1);var oN="",oD=0,oP=0;
-  if(mode==="c"){var a=Number($("cAmt").value);if(!a||a<10||a>10000||Math.floor(a)!==a)return toast("১০–১০,০০০ দিন",1);$("bOrd").disabled=true;await loadState(1);oD=a;oP=Math.round(a*Number(st.settings.unitPrice||1)*100)/100;oN=a+" Top-Up";}
-  else{if(!selP||!st.packages[selP])return toast("প্যাকেজ সিলেক্ট করুন",1);$("bOrd").disabled=true;await loadState(1);var pk=st.packages[selP];oN=pk.name;oD=pk.diamonds;oP=Number(pk.price);}
-  var u=st.users[sess.k];if(!u||u.status!=="active"){$("bOrd").disabled=false;return toast("অ্যাকাউন্ট সক্রিয় নয়",1);}
-  if(Number(u.balance)<oP){$("bOrd").disabled=false;return toast("ব্যালেন্স পর্যাপ্ত নয়!",1);}
-  u.balance=Math.round((Number(u.balance)-oP)*100)/100;var id="ord_"+Date.now()+"_"+Math.floor(Math.random()*999);
-  var obj={id:id,resellerKey:u.key,resellerEmail:u.email,resellerName:u.name,packageName:oN,diamonds:oD,price:oP,imoTarget:t,note:n,status:"pending",createdAt:Date.now()};
-  st.orders[id]=obj;await saveP("users/"+u.key,u);await saveP("orders/"+id,obj);$("oTgt").value="";$("oNote").value="";$("bOrd").disabled=false;toast("অর্ডার পাঠানো হয়েছে!");renderAll();
+async function ordSt(id,s){
+  await loadState(1);var o=st.orders[id];if(!o||o.status!=="pending")return;o.status=s;
+  if(s==="rejected"&&st.users[o.resellerKey]){st.users[o.resellerKey].balance=Number(st.users[o.resellerKey].balance||0)+Number(o.diamonds);await saveP("users/"+o.resellerKey,st.users[o.resellerKey]);}
+  await saveP("orders/"+id,o);toast(s==="completed"?"Completed!":"Rejected & refunded");renderAll();
 }
-async function doDep(){var a=Number($("dAmt").value),m=$("dMth").value,x=$("dTrx").value.trim();if(!a||a<=0||!x)return toast("টাকা ও TrxID দিন",1);var u=st.users[sess.k],id="dep_"+Date.now();st.deposits[id]={id:id,resellerKey:u.key,resellerEmail:u.email,resellerName:u.name,amount:a,method:m,trxId:x,status:"pending",createdAt:Date.now()};await saveP("deposits/"+id,st.deposits[id]);$("dAmt").value="";$("dTrx").value="";toast("রিকোয়েস্ট পাঠানো হয়েছে!");renderAll();}
-function renderAll(){
-  $("hName").textContent=st.settings.siteName||"IMO Top-Up";var ok=!!sess;$("btnOut").classList.toggle("hide",!ok);$("vLog").classList.toggle("hide",ok);
-  if(!ok){["vAdm","vRes","nAdm","nRes"].forEach(function(i){$(i).classList.add("hide");});$("hSub").textContent="Admin & Reseller";return;}
-  if(sess.role==="admin"){$("vAdm").classList.remove("hide");$("nAdm").classList.remove("hide");$("vRes").classList.add("hide");$("nRes").classList.add("hide");$("hSub").textContent="Admin Panel";renderAdm();}
-  else{var u=st.users[sess.k];if(!u||u.status!=="active"){logout();return;}$("vRes").classList.remove("hide");$("nRes").classList.remove("hide");$("vAdm").classList.add("hide");$("nAdm").classList.add("hide");$("hSub").textContent="Reseller: "+u.name;renderRes();}
+async function depSt(id,s){
+  await loadState(1);var d=st.deposits[id];if(!d||d.status!=="pending")return;d.status=s;
+  if(s==="approved"&&st.users[d.resellerKey]){
+    var u=st.users[d.resellerKey];u.balance=Number(u.balance||0)+Number(d.diamonds);
+    if(d.mode==="due")u.dueOwed=Math.round((Number(u.dueOwed||0)+Number(d.bdt))*100)/100;
+    await saveP("users/"+u.key,u);
+  }
+  await saveP("deposits/"+id,d);toast(s==="approved"?"Approved & Diamonds added!":"Rejected");renderAll();
 }
+async function delOrd(id){delete st.orders[id];await saveP("orders/"+id,null,"DELETE");toast("Deleted");renderAll();}
+async function delDep(id){delete st.deposits[id];await saveP("deposits/"+id,null,"DELETE");toast("Deleted");renderAll();}
+function askClr(t){openM('<div class="ct">Clear Old Data</div><p class="meta" style="margin-bottom:14px">Delete all non-pending records?</p><div style="display:flex;gap:8px"><button class="btn brr" onclick="runClr(\''+t+'\')">Delete</button><button class="btn bgh" onclick="closeM()">Cancel</button></div>');}
+async function runClr(t){closeM();await loadState(1);var src=t==="o"?st.orders:st.deposits,kept={},cnt=0;Object.keys(src||{}).forEach(function(k){if(src[k].status==="pending")kept[k]=src[k];else cnt++;});if(!cnt)return toast("Nothing to clear",1);if(t==="o"){st.orders=kept;await saveP("orders",st.orders);}else{st.deposits=kept;await saveP("deposits",st.deposits);}toast(cnt+" cleared!");renderAll();}
+
+async function createRes(){
+  var n=$("nrN").value.trim(),e=$("nrE").value.trim().toLowerCase(),p=$("nrP").value.trim(),b=Number($("nrB").value||0),dl=Number($("nrDL").value||0),k=sKey(e);
+  if(!n||!k||p.length<4)return toast("Enter name, email & 4+ char password",1);
+  if(k==="admin"||st.users[k])return toast("Seller already exists",1);
+  st.users[k]={key:k,name:n,email:e,password:p,balance:b,dueLimit:dl,dueOwed:0,status:"active",createdAt:Date.now()};
+  await saveP("users/"+k,st.users[k]);$("nrN").value="";$("nrE").value="";$("nrP").value="";$("nrB").value="0";$("nrDL").value="0";
+  toast("Seller created!");renderAll();
+}
+function balM(k,m){var u=st.users[k];if(!u)return;openM('<div class="ct">'+(m==="add"?"+ Add Diamonds":"- Deduct Diamonds")+'</div><p class="meta" style="margin-bottom:10px">'+esc(u.name)+' (💎 '+fNum(u.balance)+')</p><input id="mBA" type="number" placeholder="Diamonds"/><div style="display:flex;gap:8px"><button class="btn bp" onclick="applyBal(\''+esc(k)+'\',\''+m+'\')">Confirm</button><button class="btn bgh" onclick="closeM()">Cancel</button></div>');}
+async function applyBal(k,m){var a=Number($("mBA").value);if(!a||a<=0)return toast("Invalid amount",1);await loadState(1);var u=st.users[k];if(!u)return closeM();if(m==="sub"&&u.balance<a)return toast("Low balance!",1);u.balance=m==="add"?Number(u.balance)+a:Number(u.balance)-a;await saveP("users/"+k,u);closeM();toast("Updated!");renderAll();}
+function dueM(k){var u=st.users[k];if(!u)return;openM('<div class="ct">Due Settings: '+esc(u.name)+'</div><label>Due Limit (BDT)</label><input id="mDL" type="number" value="'+(u.dueLimit||0)+'"/><label>Due Owed Now (BDT)</label><input id="mDO" type="number" value="'+(u.dueOwed||0)+'"/><div style="display:flex;gap:8px"><button class="btn bp" onclick="saveDue(\''+esc(k)+'\')">Save</button><button class="btn bgh" onclick="closeM()">Cancel</button></div>');}
+async function saveDue(k){await loadState(1);var u=st.users[k];if(!u)return closeM();u.dueLimit=Number($("mDL").value||0);u.dueOwed=Number($("mDO").value||0);await saveP("users/"+k,u);closeM();toast("Due updated!");renderAll();}
+async function togRes(k){var u=st.users[k];if(!u)return;u.status=u.status==="blocked"?"active":"blocked";await saveP("users/"+k,u);toast("Updated");renderAll();}
+async function delRes(k){delete st.users[k];await saveP("users/"+k,null,"DELETE");toast("Deleted");renderAll();}
+async function saveSet(){
+  st.settings.siteName=$("sName").value.trim()||"Diamond Portal";var up=Number($("sRate").value||2.23);st.settings.unitPrice=up>0?up:2.23;
+  st.settings.bkash=$("sBkash").value.trim();st.settings.nagad=$("sNagad").value.trim();st.settings.rocket=$("sRocket").value.trim();st.settings.bank=$("sBank").value.trim();
+  st.settings.adminEmail=$("sMail").value.trim().toLowerCase();var np=$("sPass").value.trim();if(np)st.settings.adminPass=np;
+  await saveP("settings",st.settings);$("sPass").value="";toast("Settings saved!");renderAll();
+}
+
 function oHtml(o,isA){
   var b=isA?(o.status==="pending"?'<button class="btn bg bsm" onclick="ordSt(\''+o.id+'\',\'completed\')">✓ Complete</button><button class="btn brr bsm" onclick="ordSt(\''+o.id+'\',\'rejected\')">✕ Reject</button>':'<button class="btn bgh bsm" onclick="delOrd(\''+o.id+'\')">🗑️ Delete</button>'):'';
-  return '<div class="item"><div class="row"><strong>💎 '+esc(o.packageName)+' — ৳'+o.price+'</strong><span class="bdg b-'+o.status+'">'+o.status.toUpperCase()+'</span></div><div class="meta">IMO: <strong style="color:#fff">'+esc(o.imoTarget)+'</strong><br>'+(isA?'রিসেলার: <strong>'+esc(o.resellerName)+'</strong> ('+esc(o.resellerEmail)+')<br>':'')+(o.note?'নোট: '+esc(o.note)+'<br>':'')+fTime(o.createdAt)+'</div>'+(b?'<div class="acts">'+b+'</div>':'')+'</div>';
+  return'<div class="item"><div class="row"><strong>💎 '+fNum(o.diamonds)+' → '+esc(o.imoTarget)+'</strong><span class="bdg b-'+o.status+'">'+o.status.toUpperCase()+'</span></div><div class="meta">'+(isA?'Seller: <strong>'+esc(o.resellerName)+'</strong> ('+esc(o.resellerEmail)+')<br>':'')+fTime(o.createdAt)+'</div>'+(b?'<div class="acts">'+b+'</div>':'')+'</div>';
 }
 function dHtml(d){
   var b=d.status==="pending"?'<button class="btn bg bsm" onclick="depSt(\''+d.id+'\',\'approved\')">✓ Approve</button><button class="btn brr bsm" onclick="depSt(\''+d.id+'\',\'rejected\')">✕ Reject</button>':'<button class="btn bgh bsm" onclick="delDep(\''+d.id+'\')">🗑️ Delete</button>';
-  return '<div class="item"><div class="row"><strong>💳 ৳'+d.amount+' ('+esc(d.method)+')</strong><span class="bdg b-'+d.status+'">'+d.status.toUpperCase()+'</span></div><div class="meta">'+esc(d.resellerName)+' | TrxID: <strong style="color:#fff">'+esc(d.trxId)+'</strong><br>'+fTime(d.createdAt)+'</div><div class="acts">'+b+'</div></div>';
+  if(d.shot)b+='<button class="btn bgh bsm" onclick="viewItem(\'d\',\''+d.id+'\')">🖼️ Photo</button>';
+  return'<div class="item"><div class="row"><strong>💳 💎 '+fNum(d.diamonds)+' ('+fNum(d.bdt)+' BDT)</strong><span class="bdg b-'+d.status+'">'+d.status.toUpperCase()+'</span></div><div class="meta">'+esc(d.resellerName)+' • <strong>'+esc(d.method)+'</strong> • Ref: '+esc(d.ref)+'<br>'+fTime(d.createdAt)+'</div><div class="acts">'+b+'</div></div>';
 }
-function renderAdm(){
-  var ords=Object.values(st.orders||{}).sort(function(a,b){return b.createdAt-a.createdAt;}),deps=Object.values(st.deposits||{}).sort(function(a,b){return b.createdAt-a.createdAt;}),usrs=Object.values(st.users||{}).sort(function(a,b){return a.status==="pending"?-1:1;}),pkgs=Object.values(st.packages||{}).sort(function(a,b){return a.price-b.price;});
-  var pO=ords.filter(function(o){return o.status==="pending";}),pD=deps.filter(function(d){return d.status==="pending";}),pU=usrs.filter(function(u){return u.status==="pending";}),totP=pO.length+pD.length+pU.length;
-  document.title=(totP>0?"("+totP+") ":"")+(st.settings.siteName||"IMO Top-Up");
-  if(lastP!==null&&totP>lastP)fireAlert(totP);lastP=totP;
-  $("stP").textContent=pO.length;$("stC").textContent=ords.filter(function(o){return o.status==="completed";}).length;$("stR").textContent=usrs.filter(function(u){return u.status==="active";}).length;$("stB").textContent="৳"+usrs.reduce(function(s,u){return s+Number(u.balance||0);},0);
-  [["bO",pO.length],["bD",pD.length],["bR",pU.length]].forEach(function(x){$(x[0]).textContent=x[1];$(x[0]).classList.toggle("hide",x[1]===0);});
-  var th="";if("Notification"in window&&Notification.permission==="default")th+='<button class="btn bbl bsm" style="width:100%;margin-bottom:10px" onclick="askNotif()">🔔 নোটিফিকেশন ও সাউন্ড চালু করুন</button>';
-  if(totP>0)th+='<div style="background:rgba(239,68,68,.18);border:1px solid var(--r);color:#fecaca;padding:10px;border-radius:11px;font-size:13px;font-weight:700;margin-bottom:10px">🔔 নতুন রিকোয়েস্ট! ('+pU.length+' অ্যাকাউন্ট, '+pD.length+' ডিপোজিট, '+pO.length+' অর্ডার)</div>';
-  th+=pU.map(function(u){return'<div class="item" style="border-color:var(--y)"><div class="row"><strong>👤 নতুন: '+esc(u.name)+'</strong><span class="bdg b-pending">APPROVE বাকি</span></div><div class="meta">Gmail: '+esc(u.email)+'</div><div class="acts"><button class="btn bg bsm" onclick="appRes(\''+esc(u.key)+'\')">✓ Approve</button><button class="btn brr bsm" onclick="delRes(\''+esc(u.key)+'\')">✕ বাতিল</button></div></div>';}).join("");
-  th+=pD.map(dHtml).join("")+pO.slice(0,8).map(function(o){return oHtml(o,1);}).join("");
-  $("aQO").innerHTML=th||'<p class="meta">নতুন কোনো রিকোয়েস্ট নেই।</p>';
-  var fl=flt==="all"?ords:ords.filter(function(o){return o.status===flt;});
-  $("aOL").innerHTML='<button class="btn brr bsm" style="width:100%;margin-bottom:10px" onclick="askClr(\'o\')">🗑️ সব পুরনো অর্ডার মুছুন</button>'+(fl.length?fl.map(function(o){return oHtml(o,1);}).join(""):'<div class="card"><p class="meta">অর্ডার নেই।</p></div>');
-  $("aDL").innerHTML='<button class="btn brr bsm" style="width:100%;margin-bottom:10px" onclick="askClr(\'d\')">🗑️ সব পুরনো ডিপোজিট মুছুন</button>'+(deps.length?deps.map(dHtml).join(""):'<p class="meta">রিকোয়েস্ট নেই।</p>');
-  $("aRL").innerHTML=usrs.length?usrs.map(function(u){return'<div class="item"><div class="row"><strong>'+esc(u.name)+'</strong><span class="bdg b-'+(u.status||"active")+'">'+(u.status||"active").toUpperCase()+'</span></div><div class="meta">Gmail: <strong style="color:#fff">'+esc(u.email)+'</strong><br>ব্যালেন্স: <strong style="color:var(--p)">৳'+u.balance+'</strong> | পাস: <code>'+esc(u.password)+'</code></div><div class="acts">'+(u.status==="pending"?'<button class="btn bg bsm" onclick="appRes(\''+esc(u.key)+'\')">✓ Approve</button>':'<button class="btn bg bsm" onclick="balM(\''+esc(u.key)+'\',\'add\')">+ টাকা</button><button class="btn bgh bsm" onclick="balM(\''+esc(u.key)+'\',\'sub\')">- টাকা</button><button class="btn bbl bsm" onclick="togRes(\''+esc(u.key)+'\')">'+(u.status==="blocked"?"Unblock":"Block")+'</button>')+'<button class="btn brr bsm" onclick="delRes(\''+esc(u.key)+'\')">Delete</button></div></div>';}).join(""):'<p class="meta">রিসেলার নেই।</p>';
-  $("aPL").innerHTML=pkgs.map(function(p){return'<div class="item row"><div><strong>💎 '+esc(p.name)+'</strong><div class="meta">৳'+p.price+'</div></div><button class="btn brr bsm" onclick="delPkg(\''+p.id+'\')">মুছুন</button></div>';}).join("");
-  var ae=document.activeElement?document.activeElement.id:"";if(ae!=="sName")$("sName").value=st.settings.siteName||"";if(ae!=="sRate")$("sRate").value=st.settings.unitPrice||1;if(ae!=="sPay")$("sPay").value=st.settings.payInfo||"";if(ae!=="sMail")$("sMail").value=st.settings.adminEmail||"";
+
+function renderAll(){
+  $("topBrand").textContent=st.settings.siteName||"Diamond Portal";
+  var ok=!!sess;$("btnOut").classList.toggle("hide",!ok);$("vLog").classList.toggle("hide",ok);
+  if(!ok){["vAdm","vRes","nAdm","hdrCard","btnMenu","fabOrd"].forEach(function(i){$(i).classList.add("hide");});return;}
+  if(sess.role==="admin"){
+    $("vAdm").classList.remove("hide");$("nAdm").classList.remove("hide");$("hdrCard").classList.remove("hide");$("hTitle").textContent="Admin Panel";
+    ["vRes","btnMenu","fabOrd"].forEach(function(i){$(i).classList.add("hide");});renderAdm();
+  }else{
+    var u=st.users[sess.k];if(!u||u.status==="blocked"){logout();return;}
+    $("vRes").classList.remove("hide");$("hdrCard").classList.remove("hide");$("btnMenu").classList.remove("hide");$("fabOrd").classList.remove("hide");
+    $("vAdm").classList.add("hide");$("nAdm").classList.add("hide");renderRes();
+  }
 }
 function renderRes(){
-  var u=st.users[sess.k];$("rGr").textContent=u.name;$("rEm").textContent=u.email;$("rBal").textContent="৳"+u.balance;$("rPay").textContent=st.settings.payInfo||"অ্যাডমিনের সাথে যোগাযোগ করুন";calcCost();
-  var pkgs=Object.values(st.packages||{}).sort(function(a,b){return a.price-b.price;});if(!selP&&pkgs.length)selP=pkgs[0].id;
-  $("rPkg").innerHTML=pkgs.map(function(p){return'<div class="pkg '+(selP===p.id?"on":"")+'" onclick="selPkg(\''+p.id+'\')"><div style="font-size:14px;font-weight:800;color:#38bdf8">💎 '+p.diamonds+'</div><div style="font-size:11px;color:var(--m)">'+esc(p.name)+'</div><div style="font-size:14px;font-weight:800">৳'+p.price+'</div></div>';}).join("");
-  var mo=Object.values(st.orders||{}).filter(function(o){return o.resellerKey===u.key;}).sort(function(a,b){return b.createdAt-a.createdAt;});
-  $("rOL").innerHTML=mo.length?mo.map(function(o){return oHtml(o,0);}).join(""):'<p class="meta">অর্ডার নেই।</p>';
-  var md=Object.values(st.deposits||{}).filter(function(d){return d.resellerKey===u.key;}).sort(function(a,b){return b.createdAt-a.createdAt;});
-  $("rDL").innerHTML=md.length?md.map(function(d){return'<div class="item"><div class="row"><strong>৳'+d.amount+' ('+esc(d.method)+')</strong><span class="bdg b-'+d.status+'">'+d.status.toUpperCase()+'</span></div><div class="meta">TrxID: '+esc(d.trxId)+' | '+fTime(d.createdAt)+'</div></div>';}).join(""):'<p class="meta">রিকোয়েস্ট নেই।</p>';
+  var u=st.users[sess.k],td=new Date().toDateString(),sT=0;
+  Object.values(st.orders||{}).forEach(function(o){if(o.resellerKey===u.key&&o.status!=="rejected"&&new Date(o.createdAt).toDateString()===td)sT+=Number(o.diamonds);});
+  $("rAvt").innerHTML=esc((u.name||"S")[0].toUpperCase())+'<span class="avt-s">S</span>';
+  $("rName").textContent=u.name;$("rSalesToday").textContent=fNum(sT);$("rBal").textContent=fNum(u.balance);
+  renderDrw();
+  if(curResPg==="order")renderOrdPg();
+  else if(curResPg==="add")renderAddPg();
+  else if(curResPg==="prof")renderProf();
+  else if(curResPg!=="dash")renderList();
+}
+function renderAdm(){
+  var ords=Object.values(st.orders||{}).sort(function(a,b){return b.createdAt-a.createdAt;}),deps=Object.values(st.deposits||{}).sort(function(a,b){return b.createdAt-a.createdAt;}),usrs=Object.values(st.users||{});
+  var pO=ords.filter(function(o){return o.status==="pending";}),pD=deps.filter(function(d){return d.status==="pending";}),totP=pO.length+pD.length;
+  document.title=(totP>0?"("+totP+") ":"")+(st.settings.siteName||"Diamond Portal");
+  if(lastP!==null&&totP>lastP)fireAlert(totP);lastP=totP;
+  $("stP").textContent=pO.length;$("stC").textContent=ords.filter(function(o){return o.status==="completed";}).length;$("stR").textContent=usrs.filter(function(u){return u.status==="active";}).length;$("stD").textContent=fNum(usrs.reduce(function(s,u){return s+Number(u.dueOwed||0);},0))+" BDT";
+  [["bO",pO.length],["bD",pD.length]].forEach(function(x){$(x[0]).textContent=x[1];$(x[0]).classList.toggle("hide",x[1]===0);});
+  var th="";if("Notification"in window&&Notification.permission==="default")th+='<button class="btn bp bsm" style="width:100%;margin-bottom:10px" onclick="askNotif()">🔔 Enable Sound & Notifications</button>';
+  if(totP>0)th+='<div style="background:#fee2e2;color:#991b1b;padding:10px;border-radius:11px;font-size:13px;font-weight:700;margin-bottom:10px">🔔 '+pD.length+' Balance Request(s) & '+pO.length+' Order(s) pending!</div>';
+  th+=pD.map(dHtml).join("")+pO.slice(0,8).map(function(o){return oHtml(o,1);}).join("");
+  $("aQO").innerHTML=th||'<p class="meta">No pending requests.</p>';
+  var fl=flt==="all"?ords:ords.filter(function(o){return o.status===flt;});
+  $("aOL").innerHTML='<button class="btn brr bsm" style="width:100%;margin-bottom:10px" onclick="askClr(\'o\')">🗑️ Clear Old Orders</button>'+(fl.length?fl.map(function(o){return oHtml(o,1);}).join(""):'<p class="meta">No orders.</p>');
+  $("aDL").innerHTML='<button class="btn brr bsm" style="width:100%;margin-bottom:10px" onclick="askClr(\'d\')">🗑️ Clear Old Requests</button>'+(deps.length?deps.map(dHtml).join(""):'<p class="meta">No requests.</p>');
+  $("aRL").innerHTML=usrs.length?usrs.map(function(u){return'<div class="item"><div class="row"><strong>'+esc(u.name)+'</strong><span class="bdg b-'+(u.status||"active")+'">'+(u.status||"active").toUpperCase()+'</span></div><div class="meta">Email: <strong>'+esc(u.email)+'</strong> | Pass: <code>'+esc(u.password)+'</code><br>Diamonds: <strong>💎 '+fNum(u.balance)+'</strong> | Due: '+fNum(u.dueOwed||0)+' / '+fNum(u.dueLimit||0)+' BDT</div><div class="acts"><button class="btn bg bsm" onclick="balM(\''+esc(u.key)+'\',\'add\')">+ 💎</button><button class="btn bgh bsm" onclick="balM(\''+esc(u.key)+'\',\'sub\')">- 💎</button><button class="btn bp bsm" onclick="dueM(\''+esc(u.key)+'\')">Due</button><button class="btn bgh bsm" onclick="togRes(\''+esc(u.key)+'\')">'+(u.status==="blocked"?"Unblock":"Block")+'</button><button class="btn brr bsm" onclick="delRes(\''+esc(u.key)+'\')">Delete</button></div></div>';}).join(""):'<p class="meta">No sellers yet.</p>';
+  var ae=document.activeElement?document.activeElement.id:"";
+  if(ae!=="sName")$("sName").value=st.settings.siteName||"";if(ae!=="sRate")$("sRate").value=st.settings.unitPrice||2.23;
+  if(ae!=="sBkash")$("sBkash").value=st.settings.bkash||"";if(ae!=="sNagad")$("sNagad").value=st.settings.nagad||"";
+  if(ae!=="sRocket")$("sRocket").value=st.settings.rocket||"";if(ae!=="sBank")$("sBank").value=st.settings.bank||"";
+  if(ae!=="sMail")$("sMail").value=st.settings.adminEmail||"";
 }
 loadState();
 setInterval(function(){if(!sess)return;var tg=document.activeElement?document.activeElement.tagName:"";if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;loadState(1);},5000);
