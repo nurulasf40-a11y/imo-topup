@@ -1,7 +1,7 @@
 var FB="https://imo-topup-94f1b-default-rtdb.asia-southeast1.firebasedatabase.app";
 var SK="dp_sys_v1";
 var st={
-  settings:{siteName:"Diamond Portal",adminPass:"admin123",adminEmail:"",unitPrice:2.23,bkash:"bKash Personal: 01700-000000",nagad:"Nagad Personal: 01700-000000",rocket:"Rocket: 01700-000000",bank:"Bank: Contact Owner"},
+  settings:{siteName:"Diamond Portal",adminPass:"admin123",adminEmail:"",unitPrice:2.23,bkash:"bKash Personal: 01700-000000",nagad:"Nagad Personal: 01700-000000",rocket:"Rocket: 01700-000000",bank:"Bank: Contact Owner",notice:"",noticeId:""},
   users:{},orders:{},deposits:{}
 };
 var sess=null;try{sess=JSON.parse(localStorage.getItem("dp_s1")||"null");}catch(e){}
@@ -20,13 +20,13 @@ function togDrw(o){$("drwBg").classList.toggle("hide",!o);$("drw").classList.tog
 function beep(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(880,c.currentTime);o.frequency.setValueAtTime(1174,c.currentTime+.12);g.gain.setValueAtTime(.25,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.35);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.36);}catch(e){}}
 function askNotif(){if(!("Notification"in window))return toast("Not supported",1);Notification.requestPermission().then(function(p){if(p==="granted"){toast("Notifications enabled!");beep();renderAll();}else toast("Permission denied",1);});}
 function fireAlert(n){beep();try{if(navigator.vibrate)navigator.vibrate([250,100,250]);}catch(e){}toast("🔔 New request received! ("+n+")");try{if("Notification"in window&&Notification.permission==="granted")new Notification("Diamond Portal",{body:n+" pending request(s) waiting."});}catch(e){}}
-function fastFetch(u,o){return new Promise(function(res,rej){var d=0,tm=setTimeout(function(){if(!d){d=1;rej(new Error());}},4500);fetch(u,o).then(function(r){if(!d){d=1;clearTimeout(tm);res(r);}}).catch(function(e){if(!d){d=1;clearTimeout(tm);rej(e);}});});}
+function fastFetch(u,o){return new Promise(function(res,rej){var d=0,tm=setTimeout(function(){if(!d){d=1;rej(new Error());}},4000);fetch(u,o).then(function(r){if(!d){d=1;clearTimeout(tm);res(r);}}).catch(function(e){if(!d){d=1;clearTimeout(tm);rej(e);}});});}
 
 async function loadState(s){
   var sv=localStorage.getItem(SK);if(sv){try{st=JSON.parse(sv);}catch(e){}}
   try{
     var r=await fastFetch(FB+"/dpData.json",{});if(!r.ok)throw 1;var d=await r.json();
-    if(d&&d.settings){st={settings:Object.assign({unitPrice:2.23},d.settings),users:d.users||{},orders:d.orders||{},deposits:d.deposits||{}};localStorage.setItem(SK,JSON.stringify(st));}
+    if(d&&d.settings){st={settings:Object.assign({unitPrice:2.23,notice:"",noticeId:""},d.settings),users:d.users||{},orders:d.orders||{},deposits:d.deposits||{}};localStorage.setItem(SK,JSON.stringify(st));}
     else await fastFetch(FB+"/dpData.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(st)});
     $("sBdg").textContent="Cloud Live";$("sBdg").classList.add("ok");
   }catch(e){$("sBdg").textContent="Offline";$("sBdg").classList.remove("ok");if(!s)toast("Check internet connection",1);}
@@ -35,11 +35,19 @@ async function loadState(s){
 async function saveP(p,v,m){localStorage.setItem(SK,JSON.stringify(st));try{var r=await fastFetch(FB+"/dpData/"+p+".json",{method:m||"PUT",headers:{"Content-Type":"application/json"},body:m==="DELETE"?undefined:JSON.stringify(v)});if(!r.ok)toast("Cloud save failed",1);}catch(e){toast("Slow network",1);}}
 
 async function doLogin(){
-  var raw=$("lu").value.trim().toLowerCase(),p=$("lp").value;if(!raw||!p)return toast("Enter Email and Password",1);
-  $("bL").disabled=true;await loadState(1);$("bL").disabled=false;
+  var raw=$("lu").value.trim().toLowerCase(),p=$("lp").value.trim();
+  if(!raw||!p)return toast("Enter Email and Password",1);
+  if(raw==="admin"&&p===(st.settings.adminPass||"admin123")){
+    sess={role:"admin",k:"admin"};lastP=null;localStorage.setItem("dp_s1",JSON.stringify(sess));
+    toast("Login successful!");renderAll();loadState(1);return;
+  }
+  $("bL").disabled=true;
+  try{await loadState(1);}finally{$("bL").disabled=false;}
   var ae=(st.settings.adminEmail||"").trim().toLowerCase();
-  if(raw==="admin"||(ae&&raw===ae)){if(p!==st.settings.adminPass)return toast("Wrong admin password!",1);sess={role:"admin",k:"admin"};lastP=null;}
-  else{
+  if(raw==="admin"||(ae&&raw===ae)){
+    if(p!==st.settings.adminPass)return toast("Wrong admin password!",1);
+    sess={role:"admin",k:"admin"};lastP=null;
+  }else{
     var k=sKey(raw),u=st.users[k]||Object.values(st.users).find(function(x){return(x.email||"").toLowerCase()===raw;});
     if(!u||u.password!==p)return toast("Invalid email or password!",1);
     if(u.status==="blocked")return toast("Account blocked by admin!",1);
@@ -84,14 +92,15 @@ async function submitOrd(){
   var imo=$("oImo").value.trim(),amt=Number($("oAmt").value);
   if(!imo)return toast("Enter imo ID or phone number",1);
   if(!amt||amt<10||amt>40000||Math.floor(amt)!==amt)return toast("Amount must be 10 to 40,000",1);
-  $("bConfOrd").disabled=true;await loadState(1);
-  var u=st.users[sess.k];if(!u||u.status==="blocked"){$("bConfOrd").disabled=false;return toast("Account blocked",1);}
-  if(Number(u.balance)<amt){$("bConfOrd").disabled=false;return toast("Insufficient Diamond Balance!",1);}
+  $("bConfOrd").disabled=true;
+  try{await loadState(1);}finally{$("bConfOrd").disabled=false;}
+  var u=st.users[sess.k];if(!u||u.status==="blocked")return toast("Account blocked",1);
+  if(Number(u.balance)<amt)return toast("Insufficient Diamond Balance!",1);
   u.balance=Number(u.balance)-amt;
   var id="ord_"+Date.now()+"_"+Math.floor(Math.random()*999);
   var obj={id:id,resellerKey:u.key,resellerEmail:u.email,resellerName:u.name,diamonds:amt,imoTarget:imo,status:"pending",createdAt:Date.now()};
   st.orders[id]=obj;await saveP("users/"+u.key,u);await saveP("orders/"+id,obj);
-  $("oImo").value="";$("bConfOrd").disabled=false;toast("Order submitted!");goRes("uhist");
+  $("oImo").value="";toast("Order submitted!");goRes("uhist");
 }
 
 function setPayMode(m){
@@ -128,10 +137,7 @@ async function submitAdd(){
   var r=Number(st.settings.unitPrice||2.23),bdt=Math.round(amt*r*100)/100;
   var u=st.users[sess.k],m=$("pMeth").value,ref=$("pRef").value.trim(),note=$("addNote").value.trim();
   if(payMode==="now"){if(!m||!ref)return toast("Choose method and enter TrxID",1);}
-  else{
-    var rem=Math.max(0,Number(u.dueLimit||0)-Number(u.dueOwed||0));
-    if(bdt>rem)return toast("Exceeds your Due limit ("+fNum(rem)+" BDT left)!",1);
-  }
+  else{var rem=Math.max(0,Number(u.dueLimit||0)-Number(u.dueOwed||0));if(bdt>rem)return toast("Exceeds your Due limit ("+fNum(rem)+" BDT left)!",1);}
   $("bConfAdd").disabled=true;
   var id="dep_"+Date.now();
   st.deposits[id]={id:id,resellerKey:u.key,resellerEmail:u.email,resellerName:u.name,mode:payMode,method:payMode==="due"?"Due":m,ref:payMode==="due"?(note||"Due"):ref,shot:payMode==="now"?shotData:"",diamonds:amt,bdt:bdt,status:"pending",createdAt:Date.now()};
@@ -199,6 +205,16 @@ async function delDep(id){delete st.deposits[id];await saveP("deposits/"+id,null
 function askClr(t){openM('<div class="ct">Clear Old Data</div><p class="meta" style="margin-bottom:14px">Delete all non-pending records?</p><div style="display:flex;gap:8px"><button class="btn brr" onclick="runClr(\''+t+'\')">Delete</button><button class="btn bgh" onclick="closeM()">Cancel</button></div>');}
 async function runClr(t){closeM();await loadState(1);var src=t==="o"?st.orders:st.deposits,kept={},cnt=0;Object.keys(src||{}).forEach(function(k){if(src[k].status==="pending")kept[k]=src[k];else cnt++;});if(!cnt)return toast("Nothing to clear",1);if(t==="o"){st.orders=kept;await saveP("orders",st.orders);}else{st.deposits=kept;await saveP("deposits",st.deposits);}toast(cnt+" cleared!");renderAll();}
 
+async function saveNotice(){
+  var txt=$("nTxt").value.trim();if(!txt)return toast("Write a notice first!",1);
+  st.settings.notice=txt;st.settings.noticeId=String(Date.now());
+  await saveP("settings",st.settings);toast("Notice sent to all sellers!");renderAll();
+}
+async function clearNotice(){
+  st.settings.notice="";st.settings.noticeId="";
+  await saveP("settings",st.settings);if($("nTxt"))$("nTxt").value="";toast("Notice cleared!");renderAll();
+}
+
 async function createRes(){
   var n=$("nrN").value.trim(),e=$("nrE").value.trim().toLowerCase(),p=$("nrP").value.trim(),b=Number($("nrB").value||0),dl=Number($("nrDL").value||0),k=sKey(e);
   if(!n||!k||p.length<4)return toast("Enter name, email & 4+ char password",1);
@@ -248,6 +264,16 @@ function renderRes(){
   Object.values(st.orders||{}).forEach(function(o){if(o.resellerKey===u.key&&o.status!=="rejected"&&new Date(o.createdAt).toDateString()===td)sT+=Number(o.diamonds);});
   $("rAvt").innerHTML=esc((u.name||"S")[0].toUpperCase())+'<span class="avt-s">S</span>';
   $("rName").textContent=u.name;$("rSalesToday").textContent=fNum(sT);$("rBal").textContent=fNum(u.balance);
+  var nb=$("resNB");
+  if(!nb){nb=document.createElement("div");nb.id="resNB";nb.className="card hide";nb.style.cssText="background:#eff6ff;border:1.5px solid #93c5fd";$("pgDash").insertBefore(nb,$("pgDash").firstChild);}
+  if(st.settings.notice){
+    nb.classList.remove("hide");
+    nb.innerHTML='<div style="font-weight:800;color:#1d4ed8;margin-bottom:4px">📢 Notice from Owner</div><div style="font-size:14px;line-height:1.5;color:#1e293b">'+esc(st.settings.notice).replace(/\n/g,"<br>")+'</div>';
+    if(st.settings.noticeId&&localStorage.getItem("dp_seen_nid")!==st.settings.noticeId){
+      localStorage.setItem("dp_seen_nid",st.settings.noticeId);beep();
+      openM('<div class="ct">📢 Notice from Owner</div><p style="font-size:14px;line-height:1.6;margin-bottom:14px">'+esc(st.settings.notice).replace(/\n/g,"<br>")+'</p><button class="btn bp" onclick="closeM()">OK</button>');
+    }
+  }else{nb.classList.add("hide");}
   renderDrw();
   if(curResPg==="order")renderOrdPg();
   else if(curResPg==="add")renderAddPg();
@@ -261,6 +287,15 @@ function renderAdm(){
   if(lastP!==null&&totP>lastP)fireAlert(totP);lastP=totP;
   $("stP").textContent=pO.length;$("stC").textContent=ords.filter(function(o){return o.status==="completed";}).length;$("stR").textContent=usrs.filter(function(u){return u.status==="active";}).length;$("stD").textContent=fNum(usrs.reduce(function(s,u){return s+Number(u.dueOwed||0);},0))+" BDT";
   [["bO",pO.length],["bD",pD.length]].forEach(function(x){$(x[0]).textContent=x[1];$(x[0]).classList.toggle("hide",x[1]===0);});
+  var an=$("admNB");
+  if(!an){
+    an=document.createElement("div");an.id="admNB";an.className="card";an.style.marginTop="12px";
+    an.innerHTML='<div class="ct">📢 Notice for All Sellers</div><textarea id="nTxt" rows="2" placeholder="Write notice in Bangla or English..."></textarea><div style="display:flex;gap:8px"><button class="btn bp bsm" style="flex:1" onclick="saveNotice()">Publish Notice</button><button class="btn bgh bsm" onclick="clearNotice()">Clear</button></div><div id="nPrev" class="meta" style="margin-top:8px"></div>';
+    $("aDash").insertBefore(an,$("aDash").children[1]);
+  }
+  var ae=document.activeElement?document.activeElement.id:"";
+  if(ae!=="nTxt"&&$("nTxt")&&!$("nTxt").value&&st.settings.notice)$("nTxt").value=st.settings.notice;
+  if($("nPrev"))$("nPrev").innerHTML=st.settings.notice?'Active: <strong>'+esc(st.settings.notice)+'</strong>':'No active notice.';
   var th="";if("Notification"in window&&Notification.permission==="default")th+='<button class="btn bp bsm" style="width:100%;margin-bottom:10px" onclick="askNotif()">🔔 Enable Sound & Notifications</button>';
   if(totP>0)th+='<div style="background:#fee2e2;color:#991b1b;padding:10px;border-radius:11px;font-size:13px;font-weight:700;margin-bottom:10px">🔔 '+pD.length+' Balance Request(s) & '+pO.length+' Order(s) pending!</div>';
   th+=pD.map(dHtml).join("")+pO.slice(0,8).map(function(o){return oHtml(o,1);}).join("");
@@ -269,7 +304,6 @@ function renderAdm(){
   $("aOL").innerHTML='<button class="btn brr bsm" style="width:100%;margin-bottom:10px" onclick="askClr(\'o\')">🗑️ Clear Old Orders</button>'+(fl.length?fl.map(function(o){return oHtml(o,1);}).join(""):'<p class="meta">No orders.</p>');
   $("aDL").innerHTML='<button class="btn brr bsm" style="width:100%;margin-bottom:10px" onclick="askClr(\'d\')">🗑️ Clear Old Requests</button>'+(deps.length?deps.map(dHtml).join(""):'<p class="meta">No requests.</p>');
   $("aRL").innerHTML=usrs.length?usrs.map(function(u){return'<div class="item"><div class="row"><strong>'+esc(u.name)+'</strong><span class="bdg b-'+(u.status||"active")+'">'+(u.status||"active").toUpperCase()+'</span></div><div class="meta">Email: <strong>'+esc(u.email)+'</strong> | Pass: <code>'+esc(u.password)+'</code><br>Diamonds: <strong>💎 '+fNum(u.balance)+'</strong> | Due: '+fNum(u.dueOwed||0)+' / '+fNum(u.dueLimit||0)+' BDT</div><div class="acts"><button class="btn bg bsm" onclick="balM(\''+esc(u.key)+'\',\'add\')">+ 💎</button><button class="btn bgh bsm" onclick="balM(\''+esc(u.key)+'\',\'sub\')">- 💎</button><button class="btn bp bsm" onclick="dueM(\''+esc(u.key)+'\')">Due</button><button class="btn bgh bsm" onclick="togRes(\''+esc(u.key)+'\')">'+(u.status==="blocked"?"Unblock":"Block")+'</button><button class="btn brr bsm" onclick="delRes(\''+esc(u.key)+'\')">Delete</button></div></div>';}).join(""):'<p class="meta">No sellers yet.</p>';
-  var ae=document.activeElement?document.activeElement.id:"";
   if(ae!=="sName")$("sName").value=st.settings.siteName||"";if(ae!=="sRate")$("sRate").value=st.settings.unitPrice||2.23;
   if(ae!=="sBkash")$("sBkash").value=st.settings.bkash||"";if(ae!=="sNagad")$("sNagad").value=st.settings.nagad||"";
   if(ae!=="sRocket")$("sRocket").value=st.settings.rocket||"";if(ae!=="sBank")$("sBank").value=st.settings.bank||"";
