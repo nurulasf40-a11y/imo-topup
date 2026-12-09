@@ -1,195 +1,215 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
-<meta name="theme-color" content="#0b1120"/>
-<title>IMO Top-Up</title>
+<meta name="theme-color" content="#5b6ef5"/>
+<title>Diamond Portal</title>
 <style>
-:root{--bg:#0b1120;--c:#131c31;--c2:#1b2742;--b:#263554;--p:#f97316;--g:#10b981;--r:#ef4444;--y:#f59e0b;--bl:#3b82f6;--t:#f1f5f9;--m:#94a3b8}
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--t);min-height:100vh;padding-bottom:84px}
-.wrap{max-width:520px;margin:0 auto;padding:14px}
+:root{--bg:#f1f5f9;--c:#fff;--b:#e2e8f0;--p:#2563eb;--g:#10b981;--r:#ef4444;--y:#f59e0b;--t:#0f172a;--m:#64748b}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--t);min-height:100vh;padding-bottom:82px}
 .hide{display:none!important}
-.top{position:sticky;top:0;z-index:30;background:rgba(11,17,32,.95);border-bottom:1px solid var(--b);padding:12px 14px}
-.top-in{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.br{display:flex;align-items:center;gap:10px}
-.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f97316,#fb923c);display:flex;align-items:center;justify-content:center;font-size:16px}
-.pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--c2);border:1px solid var(--b);color:var(--m)}
-.pill.ok{color:#34d399;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.1)}
-.card{background:var(--c);border:1px solid var(--b);border-radius:16px;padding:15px;margin-bottom:13px}
-.ct{font-size:15px;font-weight:700;margin-bottom:11px;display:flex;justify-content:space-between;align-items:center}
+.top-strip{background:linear-gradient(135deg,#6366f1,#4f46e5);padding:12px 14px 36px;color:#fff;position:relative}
+.top-row{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ico-btn{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.2);color:#fff}
+.pill.ok{background:#10b981}
+.wrap{max-width:520px;margin:-24px auto 0;padding:0 14px;position:relative;z-index:2}
+.hdr-card{background:var(--c);border-radius:16px;padding:10px 14px;box-shadow:0 4px 16px rgba(15,23,42,.06);display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sq-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--b);background:#f8fafc;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--t)}
+.card{background:var(--c);border-radius:18px;padding:16px;box-shadow:0 2px 12px rgba(15,23,42,.05);margin-bottom:13px}
+.ct{font-size:16px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 label{display:block;font-size:12px;color:var(--m);margin-bottom:5px;font-weight:600}
-input,select,textarea{width:100%;background:var(--bg);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:10px 12px;font-size:14px;outline:none;margin-bottom:11px}
+input,select,textarea{width:100%;background:#fff;color:var(--t);border:1.5px solid var(--b);border-radius:12px;padding:11px 13px;font-size:15px;outline:none;margin-bottom:12px}
 input:focus,select:focus,textarea:focus{border-color:var(--p)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;padding:12px;border:none;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:12px 16px;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.55}
-.bp{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff}
-.bg{background:var(--g);color:#fff}.brr{background:var(--r);color:#fff}.bbl{background:var(--bl);color:#fff}
-.bgh{background:var(--c2);color:var(--t);border:1px solid var(--b)}
-.bsm{width:auto;padding:7px 11px;font-size:12px;border-radius:9px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:13px;background:var(--bg);padding:5px;border-radius:11px;border:1px solid var(--b)}
-.tab{padding:9px;border:none;border-radius:8px;background:transparent;color:var(--m);font-size:13px;font-weight:700;cursor:pointer}
-.tab.on{background:var(--p);color:#fff}
-.wal{background:linear-gradient(135deg,#ea580c,#f97316,#fb923c);border-radius:18px;padding:18px;color:#fff;margin-bottom:13px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:13px}
-.sbox{background:var(--c);border:1px solid var(--b);border-radius:13px;padding:12px}
-.pkg{background:var(--c2);border:2px solid var(--b);border-radius:13px;padding:11px;cursor:pointer;text-align:center}
-.pkg.on{border-color:var(--p);background:rgba(249,115,22,.15)}
-.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:11px}
-.qb{background:var(--c2);border:1px solid var(--b);color:var(--t);padding:9px 5px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer}
-.qb.on{border-color:var(--p);background:rgba(249,115,22,.18);color:#fdba74}
-.arow{display:flex;gap:7px;margin-bottom:11px}
-.arow input{margin:0;flex:1;font-size:16px;font-weight:800}
-.sbtn{border:1px solid var(--b);background:var(--c2);color:var(--t);border-radius:10px;padding:0 11px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
-.sbtn.dbl{background:var(--bl);border-color:var(--bl);color:#fff}
-.cbox{background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;border-radius:10px;padding:10px;font-size:13px;font-weight:700;margin-bottom:11px;display:flex;justify-content:space-between}
-.item{background:var(--c2);border:1px solid var(--b);border-radius:12px;padding:11px;margin-bottom:9px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
-.bdg{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px}
-.b-pending{background:rgba(245,158,11,.16);color:#fbbf24}
-.b-completed,.b-approved,.b-active{background:rgba(16,185,129,.16);color:#34d399}
-.b-rejected,.b-blocked{background:rgba(239,68,68,.16);color:#f87171}
+.bp{background:#2b7fff;color:#fff}.bg{background:var(--g);color:#fff}.brr{background:var(--r);color:#fff}
+.bgh{background:#f1f5f9;color:var(--t);border:1px solid var(--b)}.bsm{width:auto;padding:7px 12px;font-size:12px;border-radius:9px}
+.prof-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.avt{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#2b7fff);color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0}
+.avt-s{position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#0f172a;color:#fbbf24;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.s-pill{display:inline-block;background:#dbeafe;color:#1d4ed8;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px;margin-top:3px}
+.stat-split{display:grid;grid-template-columns:1fr 1fr;background:#f8fafc;border-radius:14px;padding:12px;text-align:center;border:1px solid var(--b)}
+.stat-split>div:first-child{border-right:1px solid var(--b)}
+.act-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.act-ico{width:40px;height:40px;border-radius:11px;background:#eff6ff;color:#2b7fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.amt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:10px}
+.amt-box{background:#f8fafc;border:1.5px solid var(--b);border-radius:14px;padding:11px 6px;text-align:center;cursor:pointer}
+.amt-box.on{border-color:#2b7fff;background:#eff6ff}
+.amt-num{font-size:17px;font-weight:800;margin:2px 0}.amt-sub{font-size:11px;color:var(--m)}
+.step-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.stepper{display:flex;align-items:center;border:1.5px solid var(--b);border-radius:12px;overflow:hidden;background:#fff}
+.stp-b{width:42px;height:44px;border:none;background:#f8fafc;font-size:20px;font-weight:700;cursor:pointer;color:var(--t)}
+.stp-i{width:86px;height:44px;border:none;text-align:center;font-size:17px;font-weight:800;margin:0;padding:0;border-radius:0}
+.pay-pills{display:flex;gap:8px;margin-bottom:10px}
+.ppill{padding:8px 16px;border-radius:99px;border:1.5px solid var(--b);background:#fff;font-size:13px;font-weight:700;cursor:pointer;color:var(--m)}
+.ppill.on{background:#2b7fff;border-color:#2b7fff;color:#fff}
+.blue-box{background:#2b7fff;color:#fff;border-radius:16px;padding:15px;margin:10px 0}
+.blue-box input{background:#fff;color:#0f172a;border:none;margin:8px 0 0;font-size:18px;font-weight:700}
+.tot-bar{background:#d1fae5;color:#065f46;border-radius:11px;padding:11px 14px;font-size:14px;font-weight:800;margin:10px 0}
+.fab{position:fixed;right:18px;bottom:20px;z-index:45;width:56px;height:56px;border-radius:50%;border:none;background:#2b7fff;color:#fff;font-size:24px;box-shadow:0 8px 22px rgba(43,127,255,.4);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.drw-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60}
+.drw{position:fixed;top:0;bottom:0;left:0;width:270px;background:#fff;z-index:65;padding:18px 14px;overflow-y:auto;box-shadow:6px 0 25px rgba(0,0,0,.15)}
+.drw-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:none;background:transparent;border-radius:12px;font-size:14px;font-weight:600;color:#475569;cursor:pointer;text-align:left;margin-bottom:3px}
+.drw-item.on{background:#eff6ff;color:#2b7fff}
+.item{background:#f8fafc;border:1px solid var(--b);border-radius:13px;padding:12px;margin-bottom:9px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bdg{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px}
+.b-pending{background:#fef3c7;color:#b45309}.b-completed,.b-approved,.b-active{background:#d1fae5;color:#065f46}.b-rejected,.b-blocked{background:#fee2e2;color:#b91c1c}
 .meta{font-size:12px;color:var(--m);margin-top:4px;line-height:1.5;word-break:break-word}
 .acts{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
 .chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
-.chip{padding:6px 12px;border-radius:99px;font-size:12px;font-weight:600;background:var(--c2);border:1px solid var(--b);color:var(--m);cursor:pointer;white-space:nowrap}
-.chip.on{background:var(--p);border-color:var(--p);color:#fff}
-.nav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:rgba(19,28,49,.97);border-top:1px solid var(--b)}
+.chip{padding:6px 12px;border-radius:99px;font-size:12px;font-weight:600;background:#fff;border:1px solid var(--b);color:var(--m);cursor:pointer;white-space:nowrap}
+.chip.on{background:#2b7fff;border-color:#2b7fff;color:#fff}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:#fff;border-top:1px solid var(--b)}
 .nav-in{max-width:520px;margin:0 auto;display:flex}
 .nb{flex:1;background:none;border:none;color:var(--m);padding:9px 3px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative}
-.nb.on{color:var(--p)}
+.nb.on{color:#2b7fff}
 .dot{position:absolute;top:4px;right:18%;background:var(--r);color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:99px}
-.toast{position:fixed;top:15px;left:50%;transform:translateX(-50%);z-index:99;padding:11px 16px;border-radius:11px;font-size:13px;font-weight:700;max-width:92%;text-align:center;color:#fff;border:1px solid var(--b)}
-.toast.ok{background:#064e3b;border-color:var(--g)}.toast.err{background:#7f1d1d;border-color:var(--r)}
-.mbg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:80;display:flex;align-items:center;justify-content:center;padding:15px}
-.mdl{background:var(--c);border:1px solid var(--b);border-radius:16px;padding:16px;width:100%;max-width:400px}
-.info{background:rgba(59,130,246,.1);border:1px dashed rgba(59,130,246,.45);border-radius:11px;padding:10px;font-size:12px;color:#bfdbfe;margin-top:11px;line-height:1.5}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99;padding:11px 16px;border-radius:11px;font-size:13px;font-weight:700;max-width:92%;text-align:center;color:#fff}
+.toast.ok{background:#059669}.toast.err{background:#dc2626}
+.mbg{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:80;display:flex;align-items:center;justify-content:center;padding:15px}
+.mdl{background:#fff;border-radius:18px;padding:16px;width:100%;max-width:410px;max-height:85vh;overflow-y:auto}
 </style>
 </head>
 <body>
-<div class="top"><div class="top-in">
-  <div class="br"><div class="logo">💎</div><div><div id="hName" style="font-size:15px;font-weight:700">IMO Top-Up</div><div id="hSub" style="font-size:11px;color:var(--m)">Admin & Reseller</div></div></div>
-  <div style="display:flex;align-items:center;gap:6px"><span class="pill" id="sBdg">Syncing...</span><button class="btn bgh bsm hide" id="btnOut" onclick="logout()">লগআউট</button></div>
+<div class="top-strip"><div class="top-row">
+  <button class="ico-btn hide" id="btnMenu" onclick="togDrw(1)">☰</button>
+  <span style="font-weight:800;font-size:15px" id="topBrand">Diamond Portal</span>
+  <div style="display:flex;align-items:center;gap:6px"><span class="pill" id="sBdg">Syncing...</span><button class="pill hide" id="btnOut" style="border:none;cursor:pointer" onclick="logout()">Logout</button></div>
 </div></div>
+
 <div id="tst" class="toast hide"></div>
 <div id="mBg" class="mbg hide" onclick="if(event.target===this)closeM()"><div class="mdl" id="mCnt"></div></div>
 
-<div id="vLog" class="wrap" style="margin-top:14px"><div class="card">
-  <div class="tabs"><button class="tab on" id="tL" onclick="swAuth('l')">🔐 লগইন</button><button class="tab" id="tS" onclick="swAuth('s')">✉️ নতুন অ্যাকাউন্ট</button></div>
-  <div id="fL">
-    <label>Gmail অথবা ইউজারনেম</label><input id="lu" placeholder="name@gmail.com বা admin"/>
-    <label>পাসওয়ার্ড</label><input id="lp" type="password" placeholder="পাসওয়ার্ড দিন"/>
-    <button class="btn bp" id="bL" onclick="doLogin()">লগইন করুন</button>
-    <div class="info">নতুন রিসেলার হলে <strong>"নতুন অ্যাকাউন্ট"</strong>-এ ক্লিক করে Gmail দিয়ে খুলুন।<br/>টেস্ট রিসেলার: <code>reseller1@gmail.com</code> | পাসওয়ার্ড: <code>123456</code></div>
-  </div>
-  <div id="fS" class="hide">
-    <label>আপনার নাম</label><input id="rn" placeholder="যেমন: Rahim Telecom"/>
-    <label>Gmail অ্যাড্রেস</label><input id="re" type="email" placeholder="rahim@gmail.com"/>
-    <label>মোবাইল নম্বর (ঐচ্ছিক)</label><input id="rph" type="tel" placeholder="017XXXXXXXX"/>
-    <label>পাসওয়ার্ড</label><input id="rp" type="password" placeholder="কমপক্ষে ৪ সংখ্যা"/>
-    <button class="btn bg" id="bS" onclick="doSignup()">অ্যাকাউন্ট তৈরি করুন</button>
-    <div class="info">অ্যাডমিন Approve করার পর লগইন করতে পারবেন।</div>
-  </div>
-</div></div>
-
-<div id="vAdm" class="wrap hide">
-  <div id="aDash">
-    <div class="grid2">
-      <div class="sbox"><div class="meta">পেন্ডিং অর্ডার</div><div id="stP" style="font-size:20px;font-weight:800;color:var(--y)">0</div></div>
-      <div class="sbox"><div class="meta">কমপ্লিট অর্ডার</div><div id="stC" style="font-size:20px;font-weight:800;color:var(--g)">0</div></div>
-      <div class="sbox"><div class="meta">অ্যাক্টিভ রিসেলার</div><div id="stR" style="font-size:20px;font-weight:800">0</div></div>
-      <div class="sbox"><div class="meta">মোট ব্যালেন্স</div><div id="stB" style="font-size:20px;font-weight:800;color:var(--p)">৳0</div></div>
-    </div>
-    <div class="card"><div class="ct"><span>⏳ নতুন পেন্ডিং অর্ডার</span><button class="btn bgh bsm" onclick="admTab('ord')">সব দেখুন</button></div><div id="aQO"></div></div>
-  </div>
-  <div id="aOrd" class="hide">
-    <div class="chips" id="aChp">
-      <button class="chip on" onclick="setFlt('all',this)">সব</button><button class="chip" onclick="setFlt('pending',this)">Pending</button>
-      <button class="chip" onclick="setFlt('completed',this)">Completed</button><button class="chip" onclick="setFlt('rejected',this)">Rejected</button>
-    </div><div id="aOL"></div>
-  </div>
-  <div id="aDep" class="hide"><div class="card"><div class="ct">💳 ব্যালেন্স রিকোয়েস্ট</div><div id="aDL"></div></div></div>
-  <div id="aRes" class="hide">
-    <div class="card"><div class="ct">➕ নতুন রিসেলার</div>
-      <label>নাম</label><input id="nrN" placeholder="Rahim"/><label>Gmail</label><input id="nrE" type="email" placeholder="rahim@gmail.com"/>
-      <label>পাসওয়ার্ড</label><input id="nrP" placeholder="৪+ সংখ্যা"/><label>শুরুর ব্যালেন্স (৳)</label><input id="nrB" type="number" value="0"/>
-      <button class="btn bp" onclick="createRes()">রিসেলার তৈরি করুন</button>
-    </div>
-    <div class="card"><div class="ct">👥 রিসেলার তালিকা</div><div id="aRL"></div></div>
-  </div>
-  <div id="aSet" class="hide">
-    <div class="card"><div class="ct">💎 প্যাকেজ ম্যানেজ</div>
-      <div class="grid2" style="margin:0"><div><label>পরিমাণ</label><input id="npD" type="number" placeholder="500"/></div><div><label>মূল্য (৳)</label><input id="npP" type="number" placeholder="500"/></div></div>
-      <label>নাম (ঐচ্ছিক)</label><input id="npN" placeholder="500 Top-Up"/>
-      <button class="btn bp" onclick="addPkg()">যোগ করুন</button><div id="aPL" style="margin-top:12px"></div>
-    </div>
-    <div class="card"><div class="ct">⚙️ সেটিংস</div>
-      <label>সাইটের নাম</label><input id="sName"/><label>প্রতি ১ টপ-আপের রেট (৳)</label><input id="sRate" type="number" step="0.01"/>
-      <label>পেমেন্ট নম্বর (bKash/Nagad)</label><textarea id="sPay" rows="2"></textarea>
-      <label>অ্যাডমিন Gmail (ঐচ্ছিক)</label><input id="sMail" type="email" placeholder="nurulasf40@gmail.com"/>
-      <label>নতুন অ্যাডমিন পাসওয়ার্ড</label><input id="sPass" type="password" placeholder="না বদলালে খালি রাখুন"/>
-      <button class="btn bg" onclick="saveSet()">সেভ করুন</button>
-    </div>
-  </div>
+<div id="drwBg" class="drw-bg hide" onclick="togDrw(0)"></div>
+<div id="drw" class="drw hide">
+  <div class="row" style="margin-bottom:18px;padding:0 6px"><div style="font-size:19px;font-weight:800"><span style="color:#2b7fff">Diamond</span> <span style="color:#64748b;font-weight:500">Portal</span></div><button class="bgh bsm" style="border:none;background:none;font-size:18px;color:#2b7fff;cursor:pointer" onclick="togDrw(0)">←</button></div>
+  <div id="drwNav"></div>
 </div>
 
-<div id="vRes" class="wrap hide">
-  <div id="rTop">
-    <div class="wal">
-      <div style="font-size:12px;opacity:.9">স্বাগতম, <span id="rGr"></span> (<span id="rEm"></span>)</div>
-      <div id="rBal" style="font-size:30px;font-weight:800;margin:4px 0 10px">৳0</div>
-      <button class="btn bsm" style="background:rgba(255,255,255,.22);color:#fff" onclick="resTab('bal')">➕ ব্যালেন্স অ্যাড রিকোয়েস্ট</button>
-    </div>
-    <div class="card">
-      <div class="tabs"><button class="tab on" id="mC" onclick="setMode('c')">🔢 ইচ্ছামত (১০–১০K)</button><button class="tab" id="mP" onclick="setMode('p')">💎 প্যাকেজ</button></div>
-      <div id="bCust">
-        <label>দ্রুত সিলেক্ট (১০–১০,০০০)</label>
-        <div class="qgrid" id="qGrid">
-          <button type="button" class="qb" onclick="qAmt(10)">10</button><button type="button" class="qb" onclick="qAmt(50)">50</button><button type="button" class="qb" onclick="qAmt(100)">100</button>
-          <button type="button" class="qb" onclick="qAmt(500)">500</button><button type="button" class="qb" onclick="qAmt(1000)">1,000</button><button type="button" class="qb" onclick="qAmt(2000)">2,000</button>
-          <button type="button" class="qb" onclick="qAmt(5000)">5,000</button><button type="button" class="qb" onclick="qAmt(7500)">7,500</button><button type="button" class="qb" onclick="qAmt(10000)">10,000</button>
+<div class="wrap">
+  <div class="hdr-card hide" id="hdrCard"><button class="sq-btn" onclick="togDrw(1)">☰</button><div id="hTitle" style="font-size:17px;font-weight:700">Dashboard</div></div>
+
+  <!-- LOGIN ONLY -->
+  <div id="vLog" class="card" style="margin-top:10px">
+    <div class="ct">🔐 Diamond Portal Login</div>
+    <label>Email or Username</label><input id="lu" placeholder="name@gmail.com or admin"/>
+    <label>Password</label><input id="lp" type="password" placeholder="Password"/>
+    <button class="btn bp" id="bL" onclick="doLogin()">Login</button>
+    <p class="meta" style="margin-top:10px">Contact the owner to get your Seller email and password.</p>
+  </div>
+
+  <!-- RESELLER VIEW -->
+  <div id="vRes" class="hide">
+    <div id="pgDash">
+      <div class="card">
+        <div class="prof-top">
+          <div class="avt" id="rAvt">N<span class="avt-s">S</span></div>
+          <div><div id="rName" style="font-size:20px;font-weight:800">Seller</div><span class="s-pill">SELLER</span></div>
         </div>
-        <label>ইচ্ছামত পরিমাণ (১০–১০,০০০) ও পাশে ×2 ডাবল বাটন</label>
-        <div class="arow">
-          <input id="cAmt" type="number" min="10" max="10000" value="500" oninput="calcCost()"/>
-          <button type="button" class="sbtn" onclick="addAmt(100)">+100</button>
-          <button type="button" class="sbtn dbl" onclick="dblAmt()">×2 ডাবল</button>
+        <div style="font-size:12px;color:var(--m);font-weight:600;margin-bottom:6px">Personal</div>
+        <div class="stat-split">
+          <div><div id="rSalesToday" style="font-size:24px;font-weight:800">0</div><div class="meta">Sales Today</div></div>
+          <div><div id="rBal" style="font-size:24px;font-weight:800">0</div><div class="meta">Available Balance</div></div>
         </div>
-        <div class="cbox"><span>মোট খরচ:</span><span id="cCost">৳500</span></div>
       </div>
-      <div id="bPkg" class="hide"><div class="grid2" id="rPkg"></div></div>
-      <label>IMO ID / ফোন নম্বর</label><input id="oTgt" placeholder="017XXXXXXXX বা IMO ID"/>
-      <label>নোট (ঐচ্ছিক)</label><input id="oNote" placeholder="বাড়তি তথ্য"/>
-      <button class="btn bp" id="bOrd" onclick="doOrder()">অর্ডার কনফার্ম করুন</button>
+      <div class="card"><div class="act-head"><div class="act-ico">💳</div><div><strong>Add Balance</strong><div class="meta">Add funds from owner</div></div></div><button class="btn bp" onclick="goRes('add')">Add Balance</button></div>
+      <div class="card"><div class="act-head"><div class="act-ico">🕒</div><div><strong>History</strong><div class="meta">Transfer history from owner</div></div></div><button class="btn bp" onclick="goRes('hist')">History</button></div>
+      <div class="card"><div class="act-head"><div class="act-ico">☰</div><div><strong>User History</strong><div class="meta">Diamonds sent to end users</div></div></div><button class="btn bp" onclick="goRes('uhist')">User History</button></div>
+    </div>
+
+    <div id="pgOrder" class="card hide">
+      <label>imo ID (digits only) or phone number starting with +</label>
+      <input id="oImo" placeholder="e.g. 123456789 or +8801XXXXXX"/>
+      <label>Select amount</label>
+      <div class="amt-grid" id="amtGrid"></div>
+      <div class="amt-grid hide" id="moreAmts"></div>
+      <div style="text-align:center;margin:4px 0 8px"><button type="button" id="btnMore" style="background:none;border:none;color:#2b7fff;font-weight:700;font-size:14px;cursor:pointer" onclick="togMore()">More ⌄</button></div>
+      <div class="step-row">
+        <div class="stepper"><button type="button" class="stp-b" onclick="stepOrd(-1)">−</button><input id="oAmt" type="number" class="stp-i" value="10" oninput="onTypeAmt()"/><button type="button" class="stp-b" onclick="stepOrd(1)">+</button></div>
+        <div style="text-align:right"><div style="font-weight:800;font-size:16px">Price 💎 <span id="oPrice">10</span></div><div class="meta">Balance 💎 <span id="oBal">0</span></div></div>
+      </div>
+      <p class="meta" style="margin-bottom:12px">Minimum 10, maximum 40,000 diamonds. Tap an amount, then + and − add or remove that same amount (500 → 1,000 → 1,500). If you type your own amount, they move by 10.</p>
+      <button class="btn bp" id="bConfOrd" onclick="submitOrd()">Confirm</button>
+    </div>
+
+    <div id="pgAdd" class="card hide">
+      <label>HOW WILL YOU PAY?</label>
+      <div class="pay-pills"><button class="ppill on" id="btnPayNow" onclick="setPayMode('now')">Pay now</button><button class="ppill" id="btnPayDue" onclick="setPayMode('due')">Due (pay later)</button></div>
+      <p class="meta" id="dueInfo" style="margin-bottom:12px"></p>
+      <div id="payNowBox">
+        <label>WHERE TO PAY</label>
+        <select id="pMeth" onchange="updPayInfo()"><option value="">Choose payment method</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option><option value="Bank">Bank</option></select>
+        <div id="pInfoBox" class="item" style="font-size:13px;color:var(--m)">Payment Method: not chosen yet</div>
+      </div>
+      <label>WHAT DO YOU WANT?</label>
+      <div class="blue-box">
+        <div class="row"><strong>Any amount</strong><span>✓</span></div>
+        <div style="font-size:12px;opacity:.92;margin-top:3px">Type how many diamonds you want (at least 10). Bank price <span id="addRateTxt">2.23</span> BDT per diamond.</div>
+        <input id="addAmt" type="number" value="1000" oninput="calcAdd()"/>
+      </div>
+      <div class="tot-bar" id="addTotal">Total to pay: 2,230 BDT</div>
+      <div id="payRefBox">
+        <label>Payment reference (TrxID / sender number)</label><input id="pRef" placeholder="Enter TrxID or sender number"/>
+        <label>Screenshot of your payment</label><input id="pImg" type="file" accept="image/*" onchange="readShot(this)" style="padding:8px"/>
+      </div>
+      <div id="dueNoteBox" class="hide"><label>Note (optional)</label><input id="addNote" placeholder="Optional note"/></div>
+      <button class="btn bp" id="bConfAdd" onclick="submitAdd()">Confirm</button>
+    </div>
+
+    <div id="pgList" class="card hide">
+      <div class="ct" id="listTitle">History</div>
+      <div id="srchRow" class="row" style="margin-bottom:10px;flex-wrap:nowrap"><input id="srchInp" placeholder="Search IMO ID / TrxID..." style="margin:0;flex:1" oninput="renderList()"/></div>
+      <div id="listBody"></div>
+    </div>
+
+    <div id="pgProf" class="card hide">
+      <div id="profBody"></div>
+      <label style="margin-top:12px">Change Password</label><input id="newPPass" type="password" placeholder="New password (min 4 chars)"/>
+      <button class="btn bp" onclick="chgMyPass()">Save Password</button>
     </div>
   </div>
-  <div id="rOrd" class="hide"><div class="card"><div class="ct">📦 আমার অর্ডার</div><div id="rOL"></div></div></div>
-  <div id="rBalView" class="hide">
-    <div class="card"><div class="ct">🏦 পেমেন্ট তথ্য</div><p class="meta" id="rPay" style="color:#e2e8f0"></p></div>
-    <div class="card"><div class="ct">💳 ব্যালেন্স রিকোয়েস্ট</div>
-      <label>টাকা (৳)</label><input id="dAmt" type="number" placeholder="500"/>
-      <label>মাধ্যম</label><select id="dMth"><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Bank/Cash</option></select>
-      <label>TrxID</label><input id="dTrx" placeholder="9K4L2M8P"/>
-      <button class="btn bp" onclick="doDep()">রিকোয়েস্ট পাঠান</button>
+
+  <!-- ADMIN VIEW -->
+  <div id="vAdm" class="hide">
+    <div id="aDash">
+      <div class="amt-grid" style="grid-template-columns:1fr 1fr">
+        <div class="card" style="margin:0"><div class="meta">Pending Orders</div><div id="stP" style="font-size:22px;font-weight:800;color:var(--y)">0</div></div>
+        <div class="card" style="margin:0"><div class="meta">Completed</div><div id="stC" style="font-size:22px;font-weight:800;color:var(--g)">0</div></div>
+        <div class="card" style="margin:0"><div class="meta">Active Sellers</div><div id="stR" style="font-size:22px;font-weight:800">0</div></div>
+        <div class="card" style="margin:0"><div class="meta">Total Due Owed</div><div id="stD" style="font-size:22px;font-weight:800;color:var(--r)">0 BDT</div></div>
+      </div>
+      <div class="card" style="margin-top:12px"><div class="ct"><span>🔔 Alerts & Pending</span><button class="btn bgh bsm" onclick="admTab('ord')">All</button></div><div id="aQO"></div></div>
     </div>
-    <div class="card"><div class="ct">🧾 আমার রিকোয়েস্ট</div><div id="rDL"></div></div>
+    <div id="aOrd" class="hide"><div class="chips" id="aChp"><button class="chip on" onclick="setFlt('all',this)">All</button><button class="chip" onclick="setFlt('pending',this)">Pending</button><button class="chip" onclick="setFlt('completed',this)">Completed</button><button class="chip" onclick="setFlt('rejected',this)">Rejected</button></div><div id="aOL"></div></div>
+    <div id="aDep" class="card hide"><div class="ct">💳 Balance & Due Requests</div><div id="aDL"></div></div>
+    <div id="aRes" class="hide">
+      <div class="card"><div class="ct">➕ Add Seller</div><label>Name</label><input id="nrN"/><label>Email</label><input id="nrE" type="email"/><label>Password</label><input id="nrP"/><div class="amt-grid" style="grid-template-columns:1fr 1fr"><div><label>Start Diamonds</label><input id="nrB" type="number" value="0"/></div><div><label>Due Limit (BDT)</label><input id="nrDL" type="number" value="0"/></div></div><button class="btn bp" onclick="createRes()">Create Seller</button></div>
+      <div class="card"><div class="ct">👥 Sellers List</div><div id="aRL"></div></div>
+    </div>
+    <div id="aSet" class="card hide"><div class="ct">⚙️ Admin Settings</div>
+      <label>Site Name</label><input id="sName"/><label>Bank Price per Diamond (BDT)</label><input id="sRate" type="number" step="0.01"/>
+      <label>bKash Info</label><input id="sBkash"/><label>Nagad Info</label><input id="sNagad"/>
+      <label>Rocket Info</label><input id="sRocket"/><label>Bank Info</label><input id="sBank"/>
+      <label>Admin Email (optional)</label><input id="sMail" type="email"/><label>New Admin Password</label><input id="sPass" type="password" placeholder="Leave blank to keep"/>
+      <button class="btn bg" onclick="saveSet()">Save Settings</button>
+    </div>
   </div>
 </div>
+
+<button class="fab hide" id="fabOrd" onclick="goRes('order')">🧾</button>
 
 <div id="nAdm" class="nav hide"><div class="nav-in">
-  <button class="nb on" data-t="dash" onclick="admTab('dash')"><span>📊</span><span>হোম</span></button>
-  <button class="nb" data-t="ord" onclick="admTab('ord')"><span>📦</span><span>অর্ডার</span><span class="dot hide" id="bO">0</span></button>
-  <button class="nb" data-t="dep" onclick="admTab('dep')"><span>💳</span><span>ডিপোজিট</span><span class="dot hide" id="bD">0</span></button>
-  <button class="nb" data-t="res" onclick="admTab('res')"><span>👥</span><span>রিসেলার</span><span class="dot hide" id="bR">0</span></button>
-  <button class="nb" data-t="set" onclick="admTab('set')"><span>⚙️</span><span>সেটিংস</span></button>
-</div></div>
-<div id="nRes" class="nav hide"><div class="nav-in">
-  <button class="nb on" data-t="top" onclick="resTab('top')"><span>💎</span><span>টপ-আপ</span></button>
-  <button class="nb" data-t="ord" onclick="resTab('ord')"><span>📦</span><span>অর্ডার</span></button>
-  <button class="nb" data-t="bal" onclick="resTab('bal')"><span>💳</span><span>ব্যালেন্স</span></button>
+  <button class="nb on" data-t="dash" onclick="admTab('dash')"><span>📊</span><span>Home</span></button>
+  <button class="nb" data-t="ord" onclick="admTab('ord')"><span>📦</span><span>Orders</span><span class="dot hide" id="bO">0</span></button>
+  <button class="nb" data-t="dep" onclick="admTab('dep')"><span>💳</span><span>Balance</span><span class="dot hide" id="bD">0</span></button>
+  <button class="nb" data-t="res" onclick="admTab('res')"><span>👥</span><span>Sellers</span><span class="dot hide" id="bR">0</span></button>
+  <button class="nb" data-t="set" onclick="admTab('set')"><span>⚙️</span><span>Settings</span></button>
 </div></div>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
-  </html>
+        </html>
