@@ -17,6 +17,14 @@ function toast(m,e){var x=$("tst");x.textContent=m;x.className="toast "+(e?"err"
 function openM(h){$("mCnt").innerHTML=h;$("mBg").classList.remove("hide");}
 function closeM(){$("mBg").classList.add("hide");}
 function togDrw(o){$("drwBg").classList.toggle("hide",!o);$("drw").classList.toggle("hide",!o);}
+function cpTxt(t){
+  var ok=0;
+  try{var ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.focus();ta.select();ok=document.execCommand("copy");document.body.removeChild(ta);}catch(e){}
+  if(!ok&&navigator.clipboard){try{navigator.clipboard.writeText(t);}catch(e){}}
+  toast("📋 Copied: "+t);
+}
+function cpOrd(id){if(st.orders[id])cpTxt(st.orders[id].imoTarget);}
+function cpDep(id){if(st.deposits[id])cpTxt(st.deposits[id].ref);}
 function beep(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(880,c.currentTime);o.frequency.setValueAtTime(1174,c.currentTime+.12);g.gain.setValueAtTime(.25,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.35);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.36);}catch(e){}}
 function askNotif(){if(!("Notification"in window))return toast("Not supported",1);Notification.requestPermission().then(function(p){if(p==="granted"){toast("Notifications enabled!");beep();renderAll();}else toast("Permission denied",1);});}
 function fireAlert(n){beep();try{if(navigator.vibrate)navigator.vibrate([250,100,250]);}catch(e){}toast("🔔 New request received! ("+n+")");try{if("Notification"in window&&Notification.permission==="granted")new Notification("Diamond Portal",{body:n+" pending request(s) waiting."});}catch(e){}}
@@ -41,8 +49,7 @@ async function doLogin(){
     sess={role:"admin",k:"admin"};lastP=null;localStorage.setItem("dp_s1",JSON.stringify(sess));
     toast("Login successful!");renderAll();loadState(1);return;
   }
-  $("bL").disabled=true;
-  try{await loadState(1);}finally{$("bL").disabled=false;}
+  $("bL").disabled=true;try{await loadState(1);}finally{$("bL").disabled=false;}
   var ae=(st.settings.adminEmail||"").trim().toLowerCase();
   if(raw==="admin"||(ae&&raw===ae)){
     if(p!==st.settings.adminPass)return toast("Wrong admin password!",1);
@@ -92,8 +99,7 @@ async function submitOrd(){
   var imo=$("oImo").value.trim(),amt=Number($("oAmt").value);
   if(!imo)return toast("Enter imo ID or phone number",1);
   if(!amt||amt<10||amt>40000||Math.floor(amt)!==amt)return toast("Amount must be 10 to 40,000",1);
-  $("bConfOrd").disabled=true;
-  try{await loadState(1);}finally{$("bConfOrd").disabled=false;}
+  $("bConfOrd").disabled=true;try{await loadState(1);}finally{$("bConfOrd").disabled=false;}
   var u=st.users[sess.k];if(!u||u.status==="blocked")return toast("Account blocked",1);
   if(Number(u.balance)<amt)return toast("Insufficient Diamond Balance!",1);
   u.balance=Number(u.balance)-amt;
@@ -237,13 +243,13 @@ async function saveSet(){
 }
 
 function oHtml(o,isA){
-  var b=isA?(o.status==="pending"?'<button class="btn bg bsm" onclick="ordSt(\''+o.id+'\',\'completed\')">✓ Complete</button><button class="btn brr bsm" onclick="ordSt(\''+o.id+'\',\'rejected\')">✕ Reject</button>':'<button class="btn bgh bsm" onclick="delOrd(\''+o.id+'\')">🗑️ Delete</button>'):'';
-  return'<div class="item"><div class="row"><strong>💎 '+fNum(o.diamonds)+' → '+esc(o.imoTarget)+'</strong><span class="bdg b-'+o.status+'">'+o.status.toUpperCase()+'</span></div><div class="meta">'+(isA?'Seller: <strong>'+esc(o.resellerName)+'</strong> ('+esc(o.resellerEmail)+')<br>':'')+fTime(o.createdAt)+'</div>'+(b?'<div class="acts">'+b+'</div>':'')+'</div>';
+  var b=isA?(o.status==="pending"?'<button class="btn bgh bsm" onclick="cpOrd(\''+o.id+'\')">📋 Copy ID</button><button class="btn bg bsm" onclick="ordSt(\''+o.id+'\',\'completed\')">✓ Complete</button><button class="btn brr bsm" onclick="ordSt(\''+o.id+'\',\'rejected\')">✕ Reject</button>':'<button class="btn bgh bsm" onclick="cpOrd(\''+o.id+'\')">📋 Copy ID</button><button class="btn bgh bsm" onclick="delOrd(\''+o.id+'\')">🗑️ Delete</button>'):'';
+  return'<div class="item"><div class="row"><strong>💎 '+fNum(o.diamonds)+' → <span onclick="cpOrd(\''+o.id+'\')" style="color:#2563eb;cursor:pointer;text-decoration:underline">'+esc(o.imoTarget)+'</span></strong><span class="bdg b-'+o.status+'">'+o.status.toUpperCase()+'</span></div><div class="meta">'+(isA?'Seller: <strong>'+esc(o.resellerName)+'</strong> ('+esc(o.resellerEmail)+')<br>':'')+fTime(o.createdAt)+'</div>'+(b?'<div class="acts">'+b+'</div>':'')+'</div>';
 }
 function dHtml(d){
   var b=d.status==="pending"?'<button class="btn bg bsm" onclick="depSt(\''+d.id+'\',\'approved\')">✓ Approve</button><button class="btn brr bsm" onclick="depSt(\''+d.id+'\',\'rejected\')">✕ Reject</button>':'<button class="btn bgh bsm" onclick="delDep(\''+d.id+'\')">🗑️ Delete</button>';
   if(d.shot)b+='<button class="btn bgh bsm" onclick="viewItem(\'d\',\''+d.id+'\')">🖼️ Photo</button>';
-  return'<div class="item"><div class="row"><strong>💳 💎 '+fNum(d.diamonds)+' ('+fNum(d.bdt)+' BDT)</strong><span class="bdg b-'+d.status+'">'+d.status.toUpperCase()+'</span></div><div class="meta">'+esc(d.resellerName)+' • <strong>'+esc(d.method)+'</strong> • Ref: '+esc(d.ref)+'<br>'+fTime(d.createdAt)+'</div><div class="acts">'+b+'</div></div>';
+  return'<div class="item"><div class="row"><strong>💳 💎 '+fNum(d.diamonds)+' ('+fNum(d.bdt)+' BDT)</strong><span class="bdg b-'+d.status+'">'+d.status.toUpperCase()+'</span></div><div class="meta">'+esc(d.resellerName)+' • <strong>'+esc(d.method)+'</strong> • <span onclick="cpDep(\''+d.id+'\')" style="color:#2563eb;cursor:pointer">Ref: '+esc(d.ref)+' 📋</span><br>'+fTime(d.createdAt)+'</div><div class="acts">'+b+'</div></div>';
 }
 
 function renderAll(){
