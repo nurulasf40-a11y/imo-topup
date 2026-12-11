@@ -1,0 +1,18 @@
+{
+  "name": "Diamond Portal",
+  "short_name": "Diamond Portal",
+  "start_url": "/imo-topup/",
+  "scope": "/imo-topup/",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#5b6ef5",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/imo-topup/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
