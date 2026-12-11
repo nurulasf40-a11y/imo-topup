@@ -4,6 +4,9 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
 <meta name="theme-color" content="#5b6ef5"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="icon" type="image/png" href="icon.png"/>
+<link rel="apple-touch-icon" href="icon.png"/>
 <title>Diamond Portal</title>
 <style>
 :root{--bg:#f1f5f9;--c:#fff;--b:#e2e8f0;--p:#2563eb;--g:#10b981;--r:#ef4444;--y:#f59e0b;--t:#0f172a;--m:#64748b}
@@ -93,7 +96,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--p)}
 <div class="wrap">
   <div class="hdr-card hide" id="hdrCard"><button class="sq-btn" onclick="togDrw(1)">☰</button><div id="hTitle" style="font-size:17px;font-weight:700">Dashboard</div></div>
 
-  <!-- LOGIN ONLY -->
   <div id="vLog" class="card" style="margin-top:10px">
     <div class="ct">🔐 Diamond Portal Login</div>
     <label>Email or Username</label><input id="lu" placeholder="name@gmail.com or admin"/>
@@ -102,7 +104,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--p)}
     <p class="meta" style="margin-top:10px">Contact the owner to get your Seller email and password.</p>
   </div>
 
-  <!-- RESELLER VIEW -->
   <div id="vRes" class="hide">
     <div id="pgDash">
       <div class="card">
@@ -173,7 +174,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--p)}
     </div>
   </div>
 
-  <!-- ADMIN VIEW -->
   <div id="vAdm" class="hide">
     <div id="aDash">
       <div class="amt-grid" style="grid-template-columns:1fr 1fr">
@@ -210,6 +210,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--p)}
   <button class="nb" data-t="set" onclick="admTab('set')"><span>⚙️</span><span>Settings</span></button>
 </div></div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");</script>
 </body>
-        </html>
+  </html>
